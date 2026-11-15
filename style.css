@@ -658,6 +658,8 @@
     box-shadow: 0 0 22px rgba(241, 181, 58, 0.25); transition: transform 0.2s ease, box-shadow 0.2s ease;
   }
   .work-cta:hover, .work-cta:focus-visible { transform: translateY(-2px); box-shadow: 0 0 30px rgba(241, 181, 58, 0.45); }
+  .work-sublink { margin-left: 10px; color: #a9a49a; font-size: 0.78rem; text-decoration: none; }
+  .work-sublink:hover, .work-sublink:focus-visible { color: #f6efe2; text-decoration: underline; }
   .work-label {
     position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%) translateY(6px);
     padding: 5px 13px; border-radius: 999px; background: #f6efe2; color: #111; font-size: 0.8rem; font-weight: 600; white-space: nowrap;

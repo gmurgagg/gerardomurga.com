@@ -1,1 +1,3 @@
 .DS_Store
+# Private source files: never commit. Only the encrypted build in post-gen/ is public.
+private/
