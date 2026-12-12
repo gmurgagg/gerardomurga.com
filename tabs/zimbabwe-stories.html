@@ -48,7 +48,7 @@
   .zim-by { margin: 18px 0 0; font: 400 0.95rem/1.5 Inter, sans-serif; color: #cfc6b5; }
   .zim-by strong { color: #f6efe2; font-weight: 600; }
 
-  .zim-gen { margin-top: 42px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .zim-gen { margin-top: 32px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
   .zim-btn {
     border: 0; cursor: pointer; padding: 15px 28px; border-radius: 999px;
     background: linear-gradient(180deg, #f1b53a, #d9971c); color: #17130a;
@@ -63,10 +63,8 @@
 
   /* George's story: a muted looping video that opens the full story when clicked */
   .zim-hero { min-height: calc(88vh - 60px); }
-  .george { margin: 0 0 60px; scroll-margin-top: 80px; }
+  .george { width: 100%; max-width: 760px; margin: 36px auto 0; text-align: left; scroll-margin-top: 80px; }
   .george-card { scroll-margin-top: 80px; }
-  .george-head { text-align: center; margin: 0 0 18px; }
-  .george-head .zim-kicker { margin-bottom: 10px; }
   .george-name { margin: 0; font-family: "Source Serif 4", Georgia, serif; font-weight: 600; font-size: clamp(1.8rem, 4vw, 2.6rem); color: #f6efe2; text-shadow: 0 3px 20px rgba(0, 0, 0, 0.6); }
   .george-dates { margin: 6px 0 0; font: 400 0.95rem/1.5 Inter, sans-serif; color: #cfc6b5; }
   .george-card {
@@ -139,30 +137,16 @@
 </div>
 
 <header class="zim-hero">
-  <p class="zim-kicker">Projects &middot; History 145B</p>
   <h1 class="zim-title">Stories from Zimbabwe</h1>
   <p class="zim-sub">Learning history in its purest form: through people.</p>
   <p class="zim-by">By <strong>Gerardo Murga</strong>. History 145B class.</p>
 
-  <div class="zim-gen">
-    <button class="zim-btn" type="button" id="zim-generate">Generate a new life story!</button>
-    <p class="zim-gen-note">A statistically likely and historically-based story of a Zimbabwean alive from the 2000s onwards.</p>
-  </div>
-</header>
-
-<main class="zim-story-wrap">
-  <section class="george" id="george" aria-labelledby="george-name">
-    <div class="george-head">
-      <p class="zim-kicker">A special story</p>
-      <h2 class="george-name" id="george-name">George&rsquo;s story</h2>
-      <p class="george-dates">George Dhliwayo &middot; Epworth, Harare &middot; 2000&ndash;2018</p>
-    </div>
-
+  <section class="george" id="george" aria-label="George&rsquo;s story">
     <!-- muted, looping preview; clicking anywhere on it opens the full story -->
     <div class="george-card george-preview" id="george-card" style="background-image: url('../assets/projects/ZimbabweStories/George.png')">
       <iframe id="george-video" title="George&rsquo;s story (video preview, muted)" tabindex="-1" aria-hidden="true"
         src="https://www.youtube-nocookie.com/embed/2a5e-MX_6-c?autoplay=1&amp;mute=1&amp;loop=1&amp;playlist=2a5e-MX_6-c&amp;controls=0&amp;playsinline=1&amp;rel=0&amp;modestbranding=1&amp;disablekb=1"
-        allow="autoplay; encrypted-media; picture-in-picture" loading="lazy"></iframe>
+        allow="autoplay; encrypted-media; picture-in-picture"></iframe>
       <button class="george-open" type="button" id="george-open" aria-expanded="false" aria-controls="george-full">
         <span class="george-open-label">George Dhliwayo, 2000&ndash;2018<small>He lived his whole life in Zimbabwe&rsquo;s crisis years.</small></span>
         <span class="george-open-cta">Read George&rsquo;s story &rarr;</span>
@@ -196,6 +180,13 @@
     </article>
   </section>
 
+  <div class="zim-gen">
+    <button class="zim-btn" type="button" id="zim-generate">Generate a new life story!</button>
+    <p class="zim-gen-note">A statistically likely and historically-based story of a Zimbabwean alive from the 2000s onwards.</p>
+  </div>
+</header>
+
+<main class="zim-story-wrap">
   <footer>Gerardo Murga</footer>
 </main>
 
