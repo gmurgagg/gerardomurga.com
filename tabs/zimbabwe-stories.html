@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stories from Zimbabwe — Gerardo Murga</title>
+<meta name="description" content="Learning history in its purest form: through people. Generate a statistically likely, historically based life story of a Zimbabwean alive from 2000 onwards.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css?v=47">
+<script>document.documentElement.classList.add("has-js");</script>
+<style>
+  /* two full-screen backgrounds that cross-fade every 8 seconds */
+  .zim-bg { position: fixed; inset: 0; z-index: -2; overflow: hidden; background: #0b1424; }
+  .zim-bg-layer {
+    position: absolute; inset: 0; background-size: cover; background-position: center;
+    opacity: 0; transition: opacity 2.2s ease-in-out; transform: scale(1.04);
+  }
+  .zim-bg-layer.is-on { opacity: 1; animation: zim-drift 12s ease-out forwards; }
+  .zim-bg-map  { background-image: url("../assets/projects/ZimbabweStories/AfricaMap.png"); }
+  .zim-bg-city { background-image: url("../assets/projects/ZimbabweStories/harareCity.jpg"); }
+  @keyframes zim-drift { from { transform: scale(1.04); } to { transform: scale(1.12); } }
+  .zim-shade {
+    position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background: radial-gradient(ellipse at center, rgba(8, 14, 26, 0.38) 0%, rgba(8, 14, 26, 0.7) 80%),
+                linear-gradient(180deg, rgba(8, 14, 26, 0.15), rgba(8, 14, 26, 0.55));
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .zim-bg-layer { transition-duration: 0.6s; }
+    .zim-bg-layer.is-on { animation: none; }
+  }
+
+  body.zim-page { background: transparent; color: #f6efe2; }
+  .zim-hero {
+    min-height: calc(100vh - 60px); display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 90px 20px 60px;
+  }
+  .zim-kicker { margin: 0 0 14px; font: 600 0.78rem/1 Inter, sans-serif; letter-spacing: 0.18em; text-transform: uppercase; color: #f1b53a; }
+  .zim-title {
+    margin: 0; font-family: "Source Serif 4", Georgia, serif; font-weight: 600;
+    font-size: clamp(2.6rem, 7vw, 5.2rem); line-height: 1.02; text-shadow: 0 4px 30px rgba(0, 0, 0, 0.55);
+  }
+  .zim-sub {
+    margin: 18px auto 0; max-width: 34ch; font-family: "Source Serif 4", Georgia, serif; font-style: italic;
+    font-size: clamp(1.15rem, 2.4vw, 1.5rem); line-height: 1.35; color: #f3ead9; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.6);
+  }
+  .zim-by { margin: 18px 0 0; font: 400 0.95rem/1.5 Inter, sans-serif; color: #cfc6b5; }
+  .zim-by strong { color: #f6efe2; font-weight: 600; }
+
+  .zim-gen { margin-top: 42px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .zim-btn {
+    border: 0; cursor: pointer; padding: 15px 28px; border-radius: 999px;
+    background: linear-gradient(180deg, #f1b53a, #d9971c); color: #17130a;
+    font: 600 1.08rem/1 Inter, sans-serif; box-shadow: 0 0 28px rgba(241, 181, 58, 0.35);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .zim-btn:hover, .zim-btn:focus-visible { transform: translateY(-2px); box-shadow: 0 0 40px rgba(241, 181, 58, 0.55); }
+  .zim-btn:active { transform: translateY(0); }
+  .zim-gen-note { margin: 0; max-width: 46ch; font: 400 0.92rem/1.5 Inter, sans-serif; color: #d8cfbf; text-shadow: 0 1px 10px rgba(0, 0, 0, 0.6); }
+
+  /* the generated story */
+  .zim-story-wrap { max-width: 760px; margin: 0 auto; padding: 0 20px 70px; }
+  .zim-story {
+    background: rgba(12, 20, 36, 0.86); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    border: 1px solid rgba(246, 239, 226, 0.12); border-radius: 18px; padding: 34px 34px 26px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+    animation: zim-in 0.6s ease both;
+  }
+  @keyframes zim-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  .zim-story[hidden] { display: none; }
+  .zim-name { margin: 0; font-family: "Source Serif 4", Georgia, serif; font-size: 2rem; font-weight: 600; }
+  .zim-facts { margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; list-style: none; }
+  .zim-facts li { padding: 4px 11px; border-radius: 999px; background: rgba(246, 239, 226, 0.09); font: 500 0.8rem/1.4 Inter, sans-serif; color: #e6dccb; }
+  .zim-timeline { margin: 26px 0 0; padding: 0; list-style: none; border-left: 2px solid rgba(241, 181, 58, 0.45); }
+  .zim-timeline li { position: relative; margin: 0 0 22px; padding-left: 22px; }
+  .zim-timeline li::before {
+    content: ""; position: absolute; left: -7px; top: 6px; width: 12px; height: 12px; border-radius: 50%;
+    background: #f1b53a; box-shadow: 0 0 0 4px rgba(12, 20, 36, 0.9);
+  }
+  .zim-year { display: block; font: 600 0.78rem/1 Inter, sans-serif; letter-spacing: 0.12em; color: #f1b53a; margin-bottom: 6px; }
+  .zim-year span { color: #a9a49a; font-weight: 500; letter-spacing: 0.04em; }
+  .zim-text { margin: 0; font-family: "Source Serif 4", Georgia, serif; font-size: 1.08rem; line-height: 1.6; color: #f3ead9; }
+  .zim-why { margin: 6px 0 0; font: 400 0.8rem/1.5 Inter, sans-serif; color: #a9a49a; }
+  .zim-why b { color: #cfc6b5; font-weight: 600; }
+  .zim-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 6px; }
+  .zim-btn-sm { padding: 10px 18px; font-size: 0.92rem; }
+  .zim-disclaimer { margin: 18px 0 0; font: 400 0.78rem/1.55 Inter, sans-serif; color: #8f8a80; }
+  .zim-sources { margin: 18px 0 0; font: 400 0.78rem/1.55 Inter, sans-serif; color: #8f8a80; }
+  .zim-sources summary { cursor: pointer; color: #cfc6b5; }
+  .zim-sources ul { margin: 8px 0 0; padding-left: 18px; }
+  .zim-page footer { color: #cfc6b5; }
+  @media (max-width: 560px) { .zim-story { padding: 24px 20px 20px; } .zim-name { font-size: 1.6rem; } }
+</style>
+</head>
+<body class="zim-page">
+
+<div class="zim-bg" aria-hidden="true">
+  <div class="zim-bg-layer zim-bg-map is-on"></div>
+  <div class="zim-bg-layer zim-bg-city"></div>
+</div>
+<div class="zim-shade" aria-hidden="true"></div>
+
+<div class="navbar">
+  <div class="progress"><span id="progress-bar"></span></div>
+  <div class="wrap">
+    <nav class="nav-sub">
+      <a class="back" href="../index.html#projects"><span class="arrow">&larr;</span> Back</a>
+      <span class="nav-links">
+        <a href="../index.html#about">About</a>
+        <a href="../index.html#projects">Projects</a>
+        <a href="../index.html#other">Other</a>
+      </span>
+    </nav>
+  </div>
+</div>
+
+<header class="zim-hero">
+  <p class="zim-kicker">Projects &middot; History 145B</p>
+  <h1 class="zim-title">Stories from Zimbabwe</h1>
+  <p class="zim-sub">Learning history in its purest form: through people.</p>
+  <p class="zim-by">By <strong>Gerardo Murga</strong>. History 145B class.</p>
+
+  <div class="zim-gen">
+    <button class="zim-btn" type="button" id="zim-generate">Generate a new life story!</button>
+    <p class="zim-gen-note">A statistically likely and historically-based story of a Zimbabwean alive from the 2000s onwards.</p>
+  </div>
+</header>
+
+<main class="zim-story-wrap">
+  <article class="zim-story" id="zim-story" hidden aria-live="polite">
+    <h2 class="zim-name" id="zim-name"></h2>
+    <ul class="zim-facts" id="zim-facts"></ul>
+    <ol class="zim-timeline" id="zim-timeline"></ol>
+    <div class="zim-actions">
+      <button class="zim-btn zim-btn-sm" type="button" id="zim-again">Generate another life</button>
+    </div>
+    <p class="zim-disclaimer">This person is not real. Each life is a composite drawn at random from the odds of what happened to Zimbabweans in these years: where people lived, how they earned a living, who left, and the national events that reached almost every household. The small notes under each moment give the history behind it.</p>
+    <details class="zim-sources">
+      <summary>Sources behind the numbers</summary>
+      <ul>
+        <li>ZimStat, 2002, 2012 and 2022 population censuses; Zimbabwe Demographic and Health Surveys.</li>
+        <li>Ian Scoones et al., <em>Zimbabwe&rsquo;s Land Reform: Myths and Realities</em> (2010).</li>
+        <li>Anna Tibaijuka, UN-Habitat, <em>Report of the Fact-Finding Mission to Zimbabwe to Assess the Scope and Impact of Operation Murambatsvina</em> (2005).</li>
+        <li>WHO, cholera situation reports for Zimbabwe, 2008&ndash;2009.</li>
+        <li>UNAIDS estimates of HIV prevalence in Zimbabwe; World Bank life expectancy data.</li>
+        <li>Reserve Bank of Zimbabwe and Zimbabwe Central Statistical Office on inflation, the multicurrency system (2009), bond notes (2016) and ZiG (2024).</li>
+        <li>Government of Zimbabwe and UN OCHA reports on Cyclone Idai (2019).</li>
+      </ul>
+    </details>
+  </article>
+
+  <footer>Gerardo Murga</footer>
+</main>
+
+<script>
+/* ---------- background cross-fade: Africa map for 8 s, then Harare for 8 s, and back ---------- */
+(function () {
+  var layers = document.querySelectorAll(".zim-bg-layer"), i = 0;
+  setInterval(function () {
+    layers[i].classList.remove("is-on");
+    i = (i + 1) % layers.length;
+    // restart the slow zoom on the layer that is fading in
+    void layers[i].offsetWidth;
+    layers[i].classList.add("is-on");
+  }, 8000);
+})();
+
+/* ---------- the life-story generator ---------- */
+(function () {
+  var NOW = 2026;
+  function rand() { return Math.random(); }
+  function chance(p) { return rand() < p; }
+  function pick(a) { return a[Math.floor(rand() * a.length)]; }
+  function weighted(pairs) { // [[value, weight], ...]
+    var t = 0, k; for (k = 0; k < pairs.length; k++) t += pairs[k][1];
+    var r = rand() * t;
+    for (k = 0; k < pairs.length; k++) { r -= pairs[k][1]; if (r <= 0) return pairs[k][0]; }
+    return pairs[pairs.length - 1][0];
+  }
+  function between(a, b) { return a + Math.floor(rand() * (b - a + 1)); }
+
+  /* names */
+  var NAMES = {
+    shona: {
+      m: ["Tendai", "Tatenda", "Farai", "Tafadzwa", "Tinashe", "Kudakwashe", "Tapiwa", "Munyaradzi", "Takudzwa", "Tonderai", "Simbarashe", "Panashe", "Tawanda", "Nyasha"],
+      f: ["Rutendo", "Chipo", "Rumbidzai", "Nyasha", "Tsitsi", "Chiedza", "Tariro", "Ruvimbo", "Vimbai", "Kudzai", "Fadzai", "Shamiso", "Tendai", "Ropafadzo"],
+      last: ["Moyo", "Shumba", "Gumbo", "Mutasa", "Mapfumo", "Chigumba", "Mhike", "Chikowore", "Mazarura", "Musariri", "Nyamande", "Madziva", "Chimbwanda", "Dube"]
+    },
+    ndebele: {
+      m: ["Sipho", "Nkosana", "Sibusiso", "Thabani", "Bongani", "Mthokozisi", "Themba", "Mandla", "Nhlanhla", "Sifiso"],
+      f: ["Thandiwe", "Nomvula", "Nokuthula", "Lindiwe", "Sithembile", "Nomsa", "Sibongile", "Zanele", "Nokuthaba", "Thandeka"],
+      last: ["Ncube", "Sibanda", "Ndlovu", "Dube", "Mpofu", "Moyo", "Nkomo", "Khumalo", "Mlilo", "Tshuma", "Nyathi", "Mathe"]
+    },
+    english: {
+      m: ["Blessing", "Prosper", "Gift", "Lovemore", "Knowledge", "Talent", "Trust", "Godknows", "Learnmore", "Brighton"],
+      f: ["Precious", "Memory", "Patience", "Loveness", "Fortunate", "Privilege", "Charity", "Gracious", "Primrose", "Faith"]
+    }
+  };
+
+  /* places: [province, town or area, home language] */
+  var RURAL = [
+    ["Mashonaland East", "a village near Murehwa", "shona"], ["Mashonaland East", "a village outside Mutoko", "shona"],
+    ["Mashonaland Central", "a village near Mount Darwin", "shona"], ["Mashonaland Central", "a village near Guruve", "shona"],
+    ["Mashonaland West", "a village outside Karoi", "shona"], ["Mashonaland West", "a village near Chinhoyi", "shona"],
+    ["Manicaland", "a village near Chipinge", "shona"], ["Manicaland", "a village in Chimanimani", "shona"], ["Manicaland", "a village near Nyanga", "shona"],
+    ["Masvingo", "a village near Gutu", "shona"], ["Masvingo", "a village in Zaka", "shona"], ["Masvingo", "a village near Chiredzi", "shona"],
+    ["Midlands", "a village in Gokwe", "shona"], ["Midlands", "a village near Zvishavane", "shona"],
+    ["Matabeleland North", "a village near Tsholotsho", "ndebele"], ["Matabeleland North", "a village near Lupane", "ndebele"],
+    ["Matabeleland South", "a village outside Gwanda", "ndebele"], ["Matabeleland South", "a village near Filabusi", "ndebele"],
+    ["Matabeleland South", "a village near Plumtree", "ndebele"]
+  ];
+  var URBAN = [
+    ["Harare", "Mbare, Harare", "shona", 3], ["Harare", "Highfield, Harare", "shona", 2], ["Harare", "Glen View, Harare", "shona", 2],
+    ["Harare", "Budiriro, Harare", "shona", 2], ["Harare", "Epworth, on the edge of Harare", "shona", 2], ["Harare", "Chitungwiza", "shona", 3],
+    ["Bulawayo", "Makokoba, Bulawayo", "ndebele", 1], ["Bulawayo", "Nkulumane, Bulawayo", "ndebele", 1], ["Bulawayo", "Pumula, Bulawayo", "ndebele", 1],
+    ["Manicaland", "Sakubva, Mutare", "shona", 1], ["Midlands", "Mkoba, Gweru", "shona", 1], ["Masvingo", "Mucheke, Masvingo", "shona", 1]
+  ];
+
+  var UNIS = ["the University of Zimbabwe in Harare", "NUST in Bulawayo", "Midlands State University in Gweru", "Great Zimbabwe University in Masvingo", "Chinhoyi University of Technology"];
+
+  function makePerson() {
+    var p = {};
+    p.sex = chance(0.5) ? "m" : "f";
+    // birth year: Zimbabwe's population is young, so most lives sampled are young ones
+    if (chance(0.42)) p.born = between(2000, 2016);
+    else {
+      var ageIn2000 = weighted([[[0, 14], 40], [[15, 29], 31], [[30, 44], 15], [[45, 59], 9], [[60, 80], 5]]);
+      p.born = 2000 - between(ageIn2000[0], ageIn2000[1]);
+    }
+    p.urban = chance(0.33);
+    var place = p.urban ? weighted(URBAN.map(function (u) { return [u, u[3]]; })) : pick(RURAL);
+    p.province = place[0]; p.place = place[1]; p.lang = place[2];
+    // a small share of homes speak another language at home (Tonga, Kalanga, Venda, Shangaan, Nambya...)
+    if (!p.urban && p.lang === "ndebele" && chance(0.2)) p.minority = pick(["Kalanga", "Tonga", "Venda", "Nambya"]);
+    var pool = NAMES[p.lang];
+    p.first = chance(0.35) ? pick(NAMES.english[p.sex]) : pick(pool[p.sex]);
+    p.last = pick(pool.last);
+    p.he = p.sex === "m" ? "he" : "she"; p.He = p.sex === "m" ? "He" : "She";
+    p.his = p.sex === "m" ? "his" : "her"; p.His = p.sex === "m" ? "His" : "Her";
+    p.him = p.sex === "m" ? "him" : "her";
+    // the household in 2000 (or at birth)
+    if (p.urban) p.household = weighted([["formal", 35], ["informal", 65]]);
+    else p.household = weighted([["communal", 80], ["farmworker", 10], ["resettled-old", 10]]);
+    p.siblings = between(1, 6);
+    p.alive = true; p.abroad = null; p.married = false; p.kids = 0; p.school = "none"; p.work = null; p.hiv = false;
+    // adults in 2000 usually already had a family of their own
+    if (2000 - p.born >= 27 && chance(0.85)) { p.married = true; p.kids = between(1, 5); }
+    return p;
+  }
+
+  function age(p, y) { return y - p.born; }
+
+  /* ---- events: each returns {text, why} or null ---- */
+  function story() {
+    var p = makePerson(), out = [], start = Math.max(2000, p.born);
+    function add(year, text, why) { out.push({ year: year, age: age(p, year), text: text, why: why }); }
+    var sib = p.siblings === 1 ? "one brother or sister" : p.siblings + " brothers and sisters";
+
+    // opening
+    var hh = {
+      communal: "a family that farmed maize and groundnuts on communal land, the way most rural Zimbabweans did",
+      farmworker: "a family of farmworkers who lived in the compound of a large commercial farm",
+      "resettled-old": "a family that had been resettled on land after independence in 1980",
+      formal: "a family where one parent had a steady wage job in a factory or an office",
+      informal: "a family that lived by vending, piece jobs and whatever the week brought"
+    }[p.household];
+    var lang = p.minority ? p.minority + "-speaking" : (p.lang === "shona" ? "Shona-speaking" : "Ndebele-speaking");
+    if (p.born >= 2000) {
+      add(p.born, p.first + " " + p.last + " was born in " + p.place + " (" + p.province + "), into " + hh + ". " + p.He + " grew up in a " + lang + " home with " + sib + ".",
+        "<b>Why:</b> about two in three Zimbabweans live in rural areas, and roughly 70% speak Shona at home, with Ndebele the second-largest language.");
+    } else {
+      add(2000, "In 2000, " + p.first + " " + p.last + " was " + age(p, 2000) + " years old and lived in " + p.place + " (" + p.province + "), in " + hh + ". " + p.He + " had grown up in a " + lang + " home with " + sib + ".",
+        "<b>Why:</b> about two in three Zimbabweans live in rural areas, and roughly 70% speak Shona at home, with Ndebele the second-largest language.");
+    }
+
+    var y, a, migrateYear = null, schoolDone = false, uni = false;
+
+    for (y = start; y <= NOW && p.alive; y++) {
+      a = age(p, y);
+
+      /* ---------- national events ---------- */
+      if (y === 2000 || y === 2001) {
+        if (p.household === "farmworker" && !p.landDone) {
+          p.landDone = true;
+          add(y, "When war veterans and party supporters occupied the farm under the Fast Track Land Reform, the owner left and the " + p.last + " family lost both work and home. They moved to a crowded communal area, where they had no land of their own and lived on piece jobs.",
+            "<b>History:</b> from 2000, about 4,000 white-owned commercial farms were taken. Land went to roughly 145,000 smallholder families, but hundreds of thousands of farmworkers, many of them of Malawian or Mozambican descent, lost their jobs and homes.");
+          p.household = "communal";
+        } else if (p.household === "communal" && !p.landDone && chance(0.14)) {
+          p.landDone = true;
+          add(y, "The " + p.last + " family was given a plot on a former commercial farm under the land reform. For the first time they had more land than they could plough, though no tractor, little seed and no title deed.",
+            "<b>History:</b> the Fast Track Land Reform (2000&ndash;2003) resettled about 145,000 families on small &ldquo;A1&rdquo; plots. Historian Ian Scoones found many of them slowly built up farms, with very uneven support from the state.");
+          p.household = "resettled";
+        }
+      }
+      if (y === 2002 && !p.urban && chance(0.6)) {
+        add(y, "The rains failed. The " + p.last + " family ate one meal a day for months, and " + (a < 18 ? p.first + "&rsquo;s mother" : p.first) + " queued for maize from a food-aid distribution at the local school.",
+          "<b>History:</b> the 2001&ndash;2002 drought, on top of falling farm output after land reform, left about half of Zimbabwe&rsquo;s people needing food aid in 2002&ndash;2003.");
+      }
+      if (y === 2005 && p.urban && p.household === "informal" && chance(0.5)) {
+        add(y, "In Operation Murambatsvina (&ldquo;drive out the rubbish&rdquo;), police bulldozed the family&rsquo;s backyard shack and the market stall where they sold vegetables. For weeks they slept outside in the winter cold before a relative took them in.",
+          "<b>History:</b> in May&ndash;July 2005 the government demolished informal homes and markets across the cities. A UN report estimated that about 700,000 people lost their homes, their livelihoods, or both.");
+      }
+      if (y === 2005 && p.urban && p.household === "informal" && !out.some(function (e) { return e.year === 2005; })) {
+        add(y, "Bulldozers flattened the vending stalls in the neighbourhood during Operation Murambatsvina. The " + p.last + "s&rsquo; home was spared, but their income was not.",
+          "<b>History:</b> the 2005 clean-up campaign destroyed informal markets and homes; the UN estimated about 700,000 people were affected.");
+      }
+
+      // the AIDS years
+      if (y >= 2001 && y <= 2008 && !p.aidsLoss && chance(0.045)) {
+        p.aidsLoss = true;
+        var who = a < 18 ? pick(["father", "mother", "aunt", "uncle"]) : pick(["older brother", "older sister", "cousin", "brother-in-law"]);
+        var orphan = a < 18 && (who === "father" || who === "mother");
+        add(y, p.first + "&rsquo;s " + who + " died after a long illness that no one in the family called by its name." +
+          (orphan ? " " + p.first + " moved in with " + p.his + " grandmother, who was already caring for three other grandchildren." : " The family took in the children left behind."),
+          "<b>History:</b> around 2000, roughly one in four adult Zimbabweans had HIV, one of the highest rates in the world. By the mid-2000s about a million children had lost a parent, most to AIDS, and life expectancy had fallen to the mid-40s.");
+      }
+
+      // hyperinflation
+      if (y === 2007) {
+        if (a < 6) { /* too young to remember */ }
+        else if (a < 19) add(y, "Prices doubled, then doubled again. " + p.first + " remembers carrying a brick of banknotes to buy bread, and the shop shelves standing empty.",
+          "<b>History:</b> Zimbabwe&rsquo;s official inflation reached 231 million percent a year by July 2008, one of the worst hyperinflations ever recorded. Price controls in 2007 emptied the shops.");
+        else if (p.urban && p.household === "formal") add(y, "By the end of the month " + p.first + "&rsquo;s salary could not cover the bus fare to work. " + p.He + " started buying goods in Musina, across the South African border, and reselling them in town to survive.",
+          "<b>History:</b> as official inflation climbed into the millions of percent in 2007&ndash;2008, wages became worthless within days and cross-border trading became a lifeline for many urban families.");
+        else if (p.urban) add(y, p.first + " traded in anything that held value: sugar, cooking oil, airtime, US dollars and South African rand changed on the black market. A day&rsquo;s takings lost half their value by the next morning.",
+          "<b>History:</b> official inflation reached 231 million percent a year by July 2008. Most trade moved to the parallel market in foreign currency.");
+        else add(y, "Money stopped meaning anything in the village. The family bartered: a goat for school fees, a bucket of maize for a bag of salt and soap.",
+          "<b>History:</b> in 2007&ndash;2008, with hyperinflation and empty shops, much of rural Zimbabwe returned to barter.");
+      }
+      if (y === 2008) {
+        if (a >= 6 && a <= 18) add(y, "Teachers stopped coming to " + p.first + "&rsquo;s school because their pay could no longer buy food. For most of the year, there were barely any lessons at all.",
+          "<b>History:</b> in 2008 many schools across Zimbabwe effectively closed, as teachers&rsquo; salaries collapsed and many left for South Africa or Botswana.");
+        if (!p.urban && a >= 16 && chance(0.12)) add(y, "Before the presidential run-off in June, youth militia set up camps near the village. A neighbour was beaten for being suspected of supporting the opposition, and the family kept quiet about how they had voted.",
+          "<b>History:</b> after the opposition MDC won the first round of the 2008 elections, violence before the June run-off killed scores of people and forced opposition candidate Morgan Tsvangirai to withdraw.");
+        if (p.urban && chance(0.22)) {
+          add(y, "Cholera reached " + p.place.split(",")[0] + " as the city&rsquo;s water and sewage systems broke down. " + p.first + "&rsquo;s " + pick(["neighbour", "cousin", "younger brother", "grandmother"]) + " fell sick and spent days on a drip at a crowded treatment tent.",
+            "<b>History:</b> the 2008&ndash;2009 cholera epidemic caused nearly 100,000 cases and more than 4,000 deaths, the worst in Africa in more than a decade.");
+        }
+      }
+      if (y === 2009 && a >= 6) {
+        add(y, "Almost overnight, the Zimbabwe dollar disappeared and US dollars and rand took over. Bread came back to the shelves. There were no coins, so shopkeepers gave " + p.first + " sweets or matches as change.",
+          "<b>History:</b> in early 2009 the government allowed foreign currencies to be used, and a unity government formed between ZANU-PF and the MDC. Inflation stopped almost at once.");
+      }
+
+      /* ---------- school and work ---------- */
+      if (!schoolDone && a === 16) {
+        schoolDone = true;
+        var oPass = chance(p.urban ? 0.45 : 0.25);
+        if (oPass && chance(p.urban ? 0.35 : 0.2)) {
+          uni = true;
+          add(y, p.first + " passed " + p.his + " O-Levels, went on to A-Levels and then won a place at " + pick(UNIS) + ". " + p.His + " family sold two cattle and borrowed from an uncle in Johannesburg to pay the fees.",
+            "<b>Why:</b> Zimbabwe has one of the highest literacy rates in Africa, near 90%, but only a minority of students pass five O-Levels, and far fewer reach university.");
+          p.school = "uni";
+        } else if (oPass) {
+          add(y, p.first + " finished " + p.his + " O-Levels with good passes in English and maths, but there was no money for A-Levels.",
+            "<b>Why:</b> most children in Zimbabwe finish primary school, but fees, uniforms and exam costs push many out around Form 4.");
+          p.school = "olevel";
+        } else {
+          add(y, p.first + " left school after Form " + between(2, 4) + ". The fees had fallen behind again, and the family needed another pair of hands.",
+            "<b>Why:</b> school fees are one of the main reasons Zimbabwean teenagers drop out, especially in rural areas.");
+          p.school = "some";
+        }
+      }
+      if (a === 18 || (uni && a === 22)) {
+        if (!p.work && !(uni && a === 18) && y <= NOW) {
+          if (uni && y >= 2010) {
+            add(y, p.first + " graduated, but no firm was hiring. Like many graduates, " + p.he + " ended up selling airtime and second-hand clothes by the roadside while sending out CVs.",
+              "<b>Why:</b> most working Zimbabweans earn their living in the informal economy; formal jobs shrank sharply after 2000.");
+            p.work = "vendor";
+          } else if (!p.urban && p.sex === "m" && chance(0.25)) {
+            add(y, p.first + " joined a group of young men panning for gold in the riverbeds, a dangerous job but one that paid in cash.",
+              "<b>Why:</b> artisanal gold mining (<i>makorokoza</i>) grew enormously after 2000 and today employs hundreds of thousands of Zimbabweans.");
+            p.work = "gold";
+          } else if (!p.urban && y >= 2010 && chance(0.3)) {
+            add(y, p.first + " began growing tobacco on contract with a buying company, which lent seed and fertiliser against the harvest.",
+              "<b>Why:</b> after land reform, tobacco became a smallholder crop. Tens of thousands of small farmers now grow it, mostly on contract.");
+            p.work = "tobacco";
+          } else if (p.urban) {
+            var job = pick(["a kombi conductor, calling out routes at the rank", "a vendor of tomatoes and vegetables at the market", "a hairdresser in a small salon", "a welder at a roadside workshop", "a cross-border trader, bringing goods back from South Africa"]);
+            add(y, p.first + " started working as " + job + ".",
+              "<b>Why:</b> most working Zimbabweans, around three in four, earn their living informally.");
+            p.work = "informal";
+          } else {
+            add(y, p.first + " stayed home to farm with " + p.his + " family, growing maize, groundnuts and sweet potatoes, and doing piece jobs in the dry season.",
+              "<b>Why:</b> most rural Zimbabweans still farm a few hectares, mostly by hand or with oxen.");
+            p.work = "farm";
+          }
+        }
+      }
+      if (y >= 2006 && y <= 2008 && p.province === "Manicaland" && p.sex === "m" && a >= 17 && a <= 35 && !p.diamond && chance(0.25)) {
+        p.diamond = true;
+        add(y, "When word spread of diamonds at Chiadzwa in Marange, " + p.first + " joined thousands of people digging with shovels. In late 2008 soldiers and helicopters cleared the fields, and " + p.he + " fled home with nothing.",
+          "<b>History:</b> the Marange diamond rush began in 2006. In Operation Hakudzokwi in late 2008, the army took over the fields; Human Rights Watch reported more than 200 people killed.");
+      }
+
+      /* ---------- family ---------- */
+      if (!p.married && p.sex === "f" && a >= 18 && a <= 26 && chance(0.2)) { p.married = true; add(y, p.first + " married. Lobola, the bride price, was paid in cattle and cash after long negotiations between the two families.", "<b>Why:</b> the median age at first marriage for Zimbabwean women is about 20, and lobola is still part of most marriages."); }
+      if (!p.married && p.sex === "m" && a >= 23 && a <= 32 && chance(0.18)) { p.married = true; add(y, p.first + " married after paying lobola to " + p.his + " wife&rsquo;s family, part of it in installments that took years.", "<b>Why:</b> Zimbabwean men usually marry in their mid-twenties, often once they can raise lobola."); }
+      if (p.married && a <= 42 && p.kids < 5 && chance(0.22)) {
+        p.kids++;
+        var kidName = pick(NAMES.english[chance(0.5) ? "m" : "f"].concat(NAMES[p.lang][chance(0.5) ? "m" : "f"]));
+        if (p.kids <= 2 || chance(0.4)) add(y, p.first + "&rsquo;s " + (p.kids === 1 ? "first" : ["", "", "second", "third", "fourth", "fifth"][p.kids]) + " child, " + kidName + ", was born.",
+          "<b>Why:</b> Zimbabwean women have on average about four children, fewer in cities and more in rural areas.");
+      }
+      if (!p.hiv && a >= 20 && a <= 45 && y >= 2005 && y <= 2015 && chance(0.012)) {
+        p.hiv = true;
+        add(y, p.first + " tested positive for HIV at a clinic. " + p.He + " started free antiretroviral treatment and, with a pill every day, stayed healthy.",
+          "<b>History:</b> Zimbabwe expanded free antiretroviral therapy from 2004. HIV prevalence among adults fell from about 25% around 2000 to about 11% by the early 2020s, and life expectancy rose back above 60.");
+      }
+
+      /* ---------- leaving ---------- */
+      if (!p.abroad && a >= 18 && a <= 45 && y >= 2001 && y <= 2024 && chance(y >= 2007 && y <= 2009 ? 0.06 : 0.025)) {
+        var dest = y >= 2020 && (p.school === "uni" || p.school === "olevel") && chance(0.35) ? "UK" : weighted([["South Africa", 75], ["Botswana", 15], ["UK", 5], ["Namibia", 5]]);
+        p.abroad = dest; migrateYear = y;
+        var txt = {
+          "South Africa": p.first + " crossed into South Africa at Beitbridge and found work " + (p.sex === "m" ? "on building sites in Johannesburg" : "as a domestic worker in Johannesburg") + ". Every month, " + p.he + " sent money and groceries home on a cross-border bus.",
+          "Botswana": p.first + " moved to Botswana and worked " + (p.sex === "m" ? "herding cattle and on construction sites" : "as a housekeeper in Gaborone") + ", sending part of every pay packet back home.",
+          "Namibia": p.first + " moved to Windhoek, Namibia, and found work in a hardware shop.",
+          "UK": p.first + " moved to England on a health and care worker visa and started work as a carer in a care home, sending money home every month."
+        }[dest];
+        add(y, txt, dest === "UK"
+          ? "<b>History:</b> after the UK opened health and care visas in the early 2020s, Zimbabwe became one of the largest sources of nurses and care workers moving to Britain."
+          : "<b>History:</b> millions of Zimbabweans left the country after 2000, most of them for South Africa. Money sent home by the diaspora is one of Zimbabwe&rsquo;s largest sources of foreign currency.");
+      }
+      if (p.abroad === "South Africa" && (y === 2008 || y === 2015 || y === 2019) && y > migrateYear && chance(0.5)) {
+        add(y, "Xenophobic attacks broke out against foreign workers in South Africa. " + p.first + " hid with friends for a week and lost the goods " + p.he + " had been saving to send home.",
+          "<b>History:</b> waves of xenophobic violence in South Africa in 2008, 2015 and 2019 targeted migrants, including many Zimbabweans.");
+      }
+
+      /* ---------- the 2010s ---------- */
+      if (y === 2013 && a >= 18 && !p.abroad && chance(0.3)) add(y, p.first + " voted in the referendum on a new constitution, which passed with almost everyone in favour.", "<b>History:</b> Zimbabwe&rsquo;s 2013 constitution, a product of the unity government, was approved by about 95% of voters.");
+      if (y === 2016 && p.urban && !p.abroad && a >= 16) add(y, "Cash vanished from the banks. " + p.first + " slept in a queue outside the bank to withdraw a few dollars, and started paying for almost everything with EcoCash on " + p.his + " phone.",
+        "<b>History:</b> a severe cash shortage in 2016 led the central bank to introduce &ldquo;bond notes&rdquo;. Mobile money, especially EcoCash, became the main way people paid.");
+      if (y === 2017 && a >= 8) add(y, "In November, the army took over the state broadcaster and Robert Mugabe, president since 1980, resigned. " + (p.abroad ? p.first + " watched the celebrations in Harare on " + p.his + " phone from " + p.abroad + "." : (p.urban ? p.first + " joined the crowds singing and dancing in the streets." : p.first + " heard the news on the radio and the village talked of nothing else for days.")),
+        "<b>History:</b> after a military intervention, Mugabe resigned on 21 November 2017. His former deputy, Emmerson Mnangagwa, became president.");
+      if (y === 2019 && (p.place.indexOf("Chimanimani") >= 0 || p.place.indexOf("Chipinge") >= 0) && !p.abroad) {
+        add(y, "Cyclone Idai hit in March. Rain fell for days, the hillsides gave way, and rocks and mud swept through the valley. The " + p.last + " family survived, but their house and their crops did not.",
+          "<b>History:</b> Cyclone Idai killed hundreds of people in Zimbabwe in March 2019, most of them in Chimanimani and Chipinge.");
+      }
+      if (y === 2019 && !p.abroad && a >= 16 && !p.urban && chance(0.5)) add(y, "Another drought. The maize withered before it tasselled, and the family sold a cow to buy food.", "<b>History:</b> the 2018&ndash;2019 drought left millions of Zimbabweans needing food aid.");
+      if (y === 2020 && a >= 6) {
+        if (p.abroad) add(y, "COVID-19 closed the borders. Stuck in " + p.abroad + ", " + p.first + " kept sending what " + p.he + " could, though " + p.his + " own work dried up for months.", "<b>History:</b> in 2020 lockdowns hit Zimbabwean migrants and the families that depended on their remittances.");
+        else if (p.work === "informal" || p.work === "vendor") add(y, "When the COVID-19 lockdown began in March, police cleared the vendors off the streets. With no market, " + p.first + " had no income for weeks.", "<b>History:</b> Zimbabwe&rsquo;s national lockdown began on 30 March 2020 and hit the informal economy hardest.");
+        else if (a <= 18) add(y, "Schools closed for months during COVID-19. Without internet at home, " + p.first + " mostly helped around the house.", "<b>History:</b> Zimbabwe&rsquo;s schools closed in March 2020; most rural children had no access to online learning.");
+      }
+      if (y === 2024 && !p.abroad && a >= 16) add(y, "The government launched yet another currency, the ZiG. " + p.first + " kept " + p.his + " savings in US dollars, as nearly everyone did.", "<b>History:</b> ZiG (Zimbabwe Gold) was introduced in April 2024, the latest of several currencies since 2009. That same year, an El Ni&ntilde;o drought led to a national state of disaster.");
+      if (p.abroad && y >= migrateYear + 6 && !p.returned && chance(0.06)) {
+        p.returned = true; p.abroad = null;
+        add(y, p.first + " came home with savings and built a house " + (p.urban ? "on a plot on the edge of the city" : "of brick and iron sheeting near " + p.his + " parents&rsquo; homestead") + ".",
+          "<b>Why:</b> building a house back home is one of the most common things Zimbabwean migrants do with their savings.");
+      }
+
+      /* ---------- mortality ---------- */
+      var q;
+      if (a < 5) q = 0.012;
+      else if (a < 15) q = 0.002;
+      else if (a < 50) q = 0.004 + (y <= 2008 && a >= 20 ? 0.012 : 0);
+      else if (a < 65) q = 0.012;
+      else if (a < 75) q = 0.035;
+      else q = 0.08;
+      if (y > start && chance(q)) {
+        p.alive = false;
+        var cause;
+        if (a < 5) cause = pick(["malaria", "pneumonia", "a diarrhoeal illness"]);
+        else if (a >= 20 && a < 50 && y <= 2008) cause = "an AIDS-related illness, before treatment reached " + p.his + " area";
+        else if (a >= 65) cause = "old age, surrounded by " + p.his + " family";
+        else cause = pick(["a short illness", "a road accident on the highway", "tuberculosis", "a stroke"]);
+        add(y, p.first + " died of " + cause + ", at age " + a + ". " + (a >= 20 ? p.His + " family buried " + p.him + " at the rural home, as is the custom, even if it meant hiring a bus to get everyone there." : "The family buried " + p.him + " at the rural home."),
+          a < 5 ? "<b>Why:</b> in the 2000s, roughly one in twelve Zimbabwean children died before the age of five." : "<b>Why:</b> life expectancy in Zimbabwe fell to the mid-40s in the mid-2000s, mainly because of AIDS, and has since recovered to around 60.");
+      }
+    }
+
+    // closing
+    if (p.alive) {
+      var a26 = age(p, NOW), where = p.abroad ? "in " + p.abroad : (p.urban ? "in " + p.place : "in " + p.place.replace("a village", "the same village"));
+      var bits = [];
+      if (p.kids) bits.push(p.kids === 1 ? "one child" : p.kids + " children");
+      var closing = "Today, in " + NOW + ", " + p.first + " is " + a26 + " and lives " + where + (bits.length ? ", with " + bits[0] : "") + ". ";
+      if (p.abroad) closing += p.He + " talks to family on WhatsApp every evening and still plans to build a house back home.";
+      else if (a26 < 18) closing += p.He + " wants to finish school and, like many friends, thinks about leaving for South Africa or the UK one day.";
+      else closing += pick([p.He + " says life is hard, but better than in 2008.", p.He + " keeps a little in US dollars, a little in cattle, and trusts neither the banks nor the currency.", p.He + " depends on money from relatives abroad to pay school fees."]);
+      add(NOW, closing, null);
+    }
+
+    return { p: p, events: out.sort(function (x, z) { return x.year - z.year; }) };
+  }
+
+  /* ---- render ---- */
+  var box = document.getElementById("zim-story");
+  function render() {
+    var s = story(), p = s.p;
+    document.getElementById("zim-name").textContent = p.first + " " + p.last;
+    var facts = [
+      (p.sex === "m" ? "Man" : "Woman") + ", born " + p.born,
+      p.province,
+      p.urban ? "Grew up in a city" : "Grew up in the countryside",
+      p.minority || (p.lang === "shona" ? "Shona" : "Ndebele")
+    ];
+    if (!p.alive) facts.push("Died " + s.events[s.events.length - 1].year);
+    document.getElementById("zim-facts").innerHTML = facts.map(function (f) { return "<li>" + f + "</li>"; }).join("");
+    document.getElementById("zim-timeline").innerHTML = s.events.map(function (e) {
+      var ageTxt = e.age >= 0 ? " <span>&middot; age " + e.age + "</span>" : "";
+      return "<li><span class=\"zim-year\">" + e.year + ageTxt + "</span><p class=\"zim-text\">" + e.text + "</p>" + (e.why ? "<p class=\"zim-why\">" + e.why + "</p>" : "") + "</li>";
+    }).join("");
+    box.hidden = false;
+    // replay the entrance animation
+    box.style.animation = "none"; void box.offsetWidth; box.style.animation = "";
+    box.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  document.getElementById("zim-generate").addEventListener("click", render);
+  document.getElementById("zim-again").addEventListener("click", render);
+})();
+</script>
+<script src="../script.js?v=25"></script>
+
+</body>
+</html>
