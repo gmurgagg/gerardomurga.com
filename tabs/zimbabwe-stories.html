@@ -69,10 +69,17 @@
   .george-dates { margin: 6px 0 0; font: 400 0.95rem/1.5 Inter, sans-serif; color: #cfc6b5; }
   .george-card {
     position: relative; border-radius: 18px; overflow: hidden; background: #000 center / cover no-repeat;
-    aspect-ratio: 16 / 9; border: 1px solid rgba(246, 239, 226, 0.14); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    aspect-ratio: 16 / 9; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    isolation: isolate; transform: translateZ(0); /* keeps the video clipped to the rounded corners (Safari) */
   }
-  .george-card iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-  .george-preview iframe { pointer-events: none; transform: scale(1.02); }
+  /* thin edge drawn on top of the video, so the rounded corners look clean */
+  .george-card::after {
+    content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit; pointer-events: none;
+    box-shadow: inset 0 0 0 1px rgba(246, 239, 226, 0.16);
+  }
+  .george-card iframe, .george-card video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .george-card video { object-fit: cover; pointer-events: none; }
+  .george-card video[hidden] { display: none; }
   /* the whole preview is one button laid over the muted video */
   .george-open {
     position: absolute; inset: 0; z-index: 2; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px;
@@ -105,6 +112,12 @@
     background: rgba(246, 239, 226, 0.1); color: #f6efe2; border: 1px solid rgba(246, 239, 226, 0.2);
   }
   .george-actions a:hover, .george-actions button:hover { background: rgba(246, 239, 226, 0.18); }
+  .george-open-cta { white-space: nowrap; }
+  @media (max-width: 680px) {
+    /* small screens: just the button, so it never runs past the edge */
+    .george-open { justify-content: flex-end; }
+    .george-open-label { display: none; }
+  }
   @media (max-width: 560px) {
     .george-open { padding: 14px; font-size: 0.95rem; }
     .george-open-label small { display: none; }
@@ -144,9 +157,9 @@
   <section class="george" id="george" aria-label="George&rsquo;s story">
     <!-- muted, looping preview; clicking anywhere on it opens the full story -->
     <div class="george-card george-preview" id="george-card" style="background-image: url('../assets/projects/ZimbabweStories/George.png')">
-      <iframe id="george-video" title="George&rsquo;s story (video preview, muted)" tabindex="-1" aria-hidden="true"
-        src="https://www.youtube-nocookie.com/embed/2a5e-MX_6-c?autoplay=1&amp;mute=1&amp;loop=1&amp;playlist=2a5e-MX_6-c&amp;controls=0&amp;playsinline=1&amp;rel=0&amp;modestbranding=1&amp;disablekb=1"
-        allow="autoplay; encrypted-media; picture-in-picture"></iframe>
+      <video id="george-preview" src="../assets/projects/ZimbabweStories/George_preview.mp4"
+        poster="../assets/projects/ZimbabweStories/George.png" autoplay muted loop playsinline preload="auto"
+        disablepictureinpicture aria-hidden="true" tabindex="-1"></video>
       <button class="george-open" type="button" id="george-open" aria-expanded="false" aria-controls="george-full">
         <span class="george-open-label">George Dhliwayo, 2000&ndash;2018<small>He lived his whole life in Zimbabwe&rsquo;s crisis years.</small></span>
         <span class="george-open-cta">Read George&rsquo;s story &rarr;</span>
@@ -206,16 +219,21 @@
 /* ---------- George's story: click the muted preview to open the full video and text ---------- */
 (function () {
   var card = document.getElementById("george-card"), open = document.getElementById("george-open"),
-      full = document.getElementById("george-full"), video = document.getElementById("george-video"),
-      close = document.getElementById("george-close");
-  var BASE = "https://www.youtube-nocookie.com/embed/2a5e-MX_6-c?playsinline=1&rel=0&modestbranding=1";
-  var PREVIEW = BASE + "&autoplay=1&mute=1&loop=1&playlist=2a5e-MX_6-c&controls=0&disablekb=1";
+      full = document.getElementById("george-full"), preview = document.getElementById("george-preview"),
+      close = document.getElementById("george-close"), player = null;
+  var YT = "https://www.youtube-nocookie.com/embed/2a5e-MX_6-c?autoplay=1&controls=1&playsinline=1&rel=0&modestbranding=1";
+
+  // some browsers block autoplay until the page is touched; try again quietly
+  var tryPlay = function () { var p = preview.play(); if (p && p.catch) p.catch(function () {}); };
+  tryPlay();
 
   open.addEventListener("click", function () {
-    // swap the muted loop for the full player, with sound and controls
-    video.src = BASE + "&autoplay=1&controls=1";
-    video.removeAttribute("aria-hidden"); video.removeAttribute("tabindex");
-    video.title = "George\u2019s story (video)";
+    // swap the muted loop for the full YouTube player, with sound and controls
+    preview.pause(); preview.hidden = true;
+    player = document.createElement("iframe");
+    player.src = YT; player.title = "George\u2019s story (video)";
+    player.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen"; player.allowFullscreen = true;
+    card.insertBefore(player, open);
     card.classList.remove("george-preview");
     open.hidden = true; open.setAttribute("aria-expanded", "true");
     full.hidden = false;
@@ -223,8 +241,8 @@
   });
 
   close.addEventListener("click", function () {
-    video.src = PREVIEW;
-    video.setAttribute("aria-hidden", "true"); video.setAttribute("tabindex", "-1");
+    if (player) { player.remove(); player = null; }
+    preview.hidden = false; tryPlay();
     card.classList.add("george-preview");
     open.hidden = false; open.setAttribute("aria-expanded", "false");
     full.hidden = true;
