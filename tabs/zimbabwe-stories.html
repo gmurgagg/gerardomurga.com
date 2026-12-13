@@ -47,6 +47,13 @@
   }
   .zim-by { margin: 18px 0 0; font: 400 0.95rem/1.5 Inter, sans-serif; color: #cfc6b5; }
   .zim-by strong { color: #f6efe2; font-weight: 600; }
+  .zim-writeup {
+    display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; padding: 7px 14px; border-radius: 999px;
+    font: 500 0.82rem/1 Inter, sans-serif; color: #f6efe2; text-decoration: none;
+    background: rgba(12, 20, 36, 0.45); border: 1px solid rgba(246, 239, 226, 0.28);
+    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); transition: background 0.2s ease, border-color 0.2s ease;
+  }
+  .zim-writeup:hover, .zim-writeup:focus-visible { background: rgba(241, 181, 58, 0.18); border-color: rgba(241, 181, 58, 0.7); }
 
   .zim-gen { margin-top: 32px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
   .zim-btn {
@@ -173,6 +180,7 @@
   <h1 class="zim-title">Stories from Zimbabwe</h1>
   <p class="zim-sub">Learning history in its purest form: through people.</p>
   <p class="zim-by">By <strong>Gerardo Murga</strong>. History 145B class.</p>
+  <a class="zim-writeup" href="zimbabwe-writeup.html">Project writeup <span aria-hidden="true">&rarr;</span></a>
 
   <section class="george" id="george" aria-label="George&rsquo;s story">
     <!-- muted, looping preview; clicking anywhere on it opens the full story -->
