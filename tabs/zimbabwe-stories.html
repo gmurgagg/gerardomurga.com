@@ -57,6 +57,7 @@
   }
   .zim-btn:hover, .zim-btn:focus-visible { transform: translateY(-2px); box-shadow: 0 0 40px rgba(241, 181, 58, 0.55); }
   .zim-btn:active { transform: translateY(0); }
+  .zim-btn:disabled { cursor: progress; opacity: 0.75; transform: none; }
   .zim-gen-note { margin: 0; max-width: 46ch; font: 400 0.92rem/1.5 Inter, sans-serif; color: #d8cfbf; text-shadow: 0 1px 10px rgba(0, 0, 0, 0.6); }
 
   .zim-story-wrap { max-width: 860px; margin: 0 auto; padding: 0 20px 40px; }
@@ -102,6 +103,26 @@
     box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45); animation: george-in 0.6s ease both;
   }
   .george-full[hidden] { display: none; }
+
+  /* life stories from the generator: same card as George's story */
+  .life { width: 100%; max-width: 760px; margin: 0 auto; text-align: left; }
+  .life-loading {
+    display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 26px;
+    font: 500 0.95rem/1 Inter, sans-serif; color: #e6dccb; text-shadow: 0 1px 10px rgba(0, 0, 0, 0.6);
+  }
+  .life-loading[hidden] { display: none; }
+  .life-loading i { width: 8px; height: 8px; border-radius: 50%; background: #f1b53a; animation: life-dot 0.9s ease-in-out infinite; }
+  .life-loading i:nth-child(2) { animation-delay: 0.15s; }
+  .life-loading i:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes life-dot { 0%, 100% { opacity: 0.25; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-4px); } }
+  .life-story { scroll-margin-top: 80px; }
+  .life-count { margin: 0 0 10px; font: 600 0.74rem/1 Inter, sans-serif; letter-spacing: 0.14em; text-transform: uppercase; color: #a9a49a; }
+  .life-name { margin: 0; font-family: "Source Serif 4", Georgia, serif; font-size: clamp(1.7rem, 4vw, 2.2rem); font-weight: 600; color: #f6efe2; }
+  .life-years { margin: 6px 0 0 !important; font: 500 0.95rem/1.4 Inter, sans-serif !important; color: #cfc6b5 !important; }
+  .life-quote {
+    margin: 18px 0 6px; padding: 2px 0 2px 16px; border-left: 3px solid #f1b53a;
+    font-family: "Source Serif 4", Georgia, serif; font-style: italic; font-size: 1.15rem; line-height: 1.5; color: #f3ead9;
+  }
   @keyframes george-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
   .george-full h3 { margin: 30px 0 10px; font-family: "Source Serif 4", Georgia, serif; font-size: 1.4rem; font-weight: 600; color: #f1b53a; }
   .george-full p { margin: 0 0 14px; font-family: "Source Serif 4", Georgia, serif; font-size: 1.1rem; line-height: 1.7; color: #f3ead9; }
@@ -197,6 +218,11 @@
     <button class="zim-btn" type="button" id="zim-generate">Generate a new life story!</button>
     <p class="zim-gen-note">A statistically likely and historically-based story of a Zimbabwean alive from the 2000s onwards.</p>
   </div>
+
+  <div class="life" aria-live="polite">
+    <p class="life-loading" id="life-loading" hidden><i></i><i></i><i></i><span>Finding a life&hellip;</span></p>
+    <article class="george-full life-story" id="life-story" hidden></article>
+  </div>
 </header>
 
 <main class="zim-story-wrap">
@@ -248,6 +274,51 @@
     full.hidden = true;
     document.getElementById("george").scrollIntoView({ behavior: "smooth", block: "start" });
     open.focus({ preventScroll: true });
+  });
+})();
+</script>
+<script src="../assets/projects/ZimbabweStories/stories.js"></script>
+<script>
+/* ---------- "Generate a new life story!": one random story at a time, no repeats until all have been shown ---------- */
+(function () {
+  var stories = window.ZIM_STORIES || [], btn = document.getElementById("zim-generate"),
+      loading = document.getElementById("life-loading"), box = document.getElementById("life-story");
+  if (!stories.length) return;
+  var bag = [], last = -1, shown = 0;
+
+  function refill() {
+    bag = stories.map(function (_, i) { return i; });
+    for (var i = bag.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = bag[i]; bag[i] = bag[j]; bag[j] = t; }
+    // never show the same person twice in a row across a refill
+    if (bag.length > 1 && bag[bag.length - 1] === last) { var k = bag.pop(); bag.unshift(k); }
+  }
+  function next() { if (!bag.length) { refill(); shown = 0; } last = bag.pop(); shown++; return stories[last]; }
+
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+
+  function render(st) {
+    box.textContent = "";
+    box.appendChild(el("p", "life-count", "Story " + shown + " of " + stories.length));
+    box.appendChild(el("h2", "life-name", st.name));
+    box.appendChild(el("p", "life-years", st.years.replace("born ", "Born ")));
+    box.appendChild(el("blockquote", "life-quote", "\u201C" + st.quote + "\u201D"));
+    st.blocks.forEach(function (b, i) {
+      var isEnd = i === st.blocks.length - 1;
+      box.appendChild(b.h ? el("h3", "", b.h) : el("p", isEnd ? "george-end" : "", b.p));
+    });
+    box.hidden = false;
+    box.style.animation = "none"; void box.offsetWidth; box.style.animation = "";
+  }
+
+  btn.addEventListener("click", function () {
+    if (btn.disabled) return;
+    btn.disabled = true; btn.setAttribute("aria-busy", "true");
+    box.hidden = true; loading.hidden = false;
+    setTimeout(function () {
+      loading.hidden = true; render(next());
+      btn.disabled = false; btn.removeAttribute("aria-busy");
+      box.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 1000);
   });
 })();
 </script>
