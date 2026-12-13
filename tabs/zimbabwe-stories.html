@@ -116,7 +116,6 @@
   .life-loading i:nth-child(3) { animation-delay: 0.3s; }
   @keyframes life-dot { 0%, 100% { opacity: 0.25; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-4px); } }
   .life-story { scroll-margin-top: 80px; }
-  .life-count { margin: 0 0 10px; font: 600 0.74rem/1 Inter, sans-serif; letter-spacing: 0.14em; text-transform: uppercase; color: #a9a49a; }
   .life-name { margin: 0; font-family: "Source Serif 4", Georgia, serif; font-size: clamp(1.7rem, 4vw, 2.2rem); font-weight: 600; color: #f6efe2; }
   .life-years { margin: 6px 0 0 !important; font: 500 0.95rem/1.4 Inter, sans-serif !important; color: #cfc6b5 !important; }
   .life-quote {
@@ -220,7 +219,7 @@
   </div>
 
   <div class="life" aria-live="polite">
-    <p class="life-loading" id="life-loading" hidden><i></i><i></i><i></i><span>Finding a life&hellip;</span></p>
+    <p class="life-loading" id="life-loading" hidden><i></i><i></i><i></i><span>Generating a life story&hellip;</span></p>
     <article class="george-full life-story" id="life-story" hidden></article>
   </div>
 </header>
@@ -279,12 +278,12 @@
 </script>
 <script src="../assets/projects/ZimbabweStories/stories.js"></script>
 <script>
-/* ---------- "Generate a new life story!": one random story at a time, no repeats until all have been shown ---------- */
+/* ---------- "Generate a new life story!": one random story at a time, no repeats until every story has come up ---------- */
 (function () {
   var stories = window.ZIM_STORIES || [], btn = document.getElementById("zim-generate"),
       loading = document.getElementById("life-loading"), box = document.getElementById("life-story");
   if (!stories.length) return;
-  var bag = [], last = -1, shown = 0;
+  var bag = [], last = -1;
 
   function refill() {
     bag = stories.map(function (_, i) { return i; });
@@ -292,13 +291,12 @@
     // never show the same person twice in a row across a refill
     if (bag.length > 1 && bag[bag.length - 1] === last) { var k = bag.pop(); bag.unshift(k); }
   }
-  function next() { if (!bag.length) { refill(); shown = 0; } last = bag.pop(); shown++; return stories[last]; }
+  function next() { if (!bag.length) refill(); last = bag.pop(); return stories[last]; }
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
 
   function render(st) {
     box.textContent = "";
-    box.appendChild(el("p", "life-count", "Story " + shown + " of " + stories.length));
     box.appendChild(el("h2", "life-name", st.name));
     box.appendChild(el("p", "life-years", st.years.replace("born ", "Born ")));
     box.appendChild(el("blockquote", "life-quote", "\u201C" + st.quote + "\u201D"));
@@ -318,7 +316,7 @@
       loading.hidden = true; render(next());
       btn.disabled = false; btn.removeAttribute("aria-busy");
       box.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 1000);
+    }, 2000 + Math.floor(Math.random() * 800));
   });
 })();
 </script>
