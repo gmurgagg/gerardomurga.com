@@ -18,6 +18,16 @@
   .doc ul { margin: 0 0 16px; padding-left: 22px; }
   .doc li { margin: 0 0 8px; }
   .doc .wu-indent { text-indent: 2em; }
+  /* short summary at the top */
+  .wu-summary {
+    margin: 22px 0 8px; padding: 22px 24px 8px; border-radius: 14px;
+    background: rgba(241, 181, 58, 0.06); border: 1px solid rgba(241, 181, 58, 0.28);
+  }
+  .wu-summary .eyebrow { color: #f1b53a; margin: 0 0 10px; }
+  .doc .wu-summary ul { margin-bottom: 14px; }
+  .doc .wu-summary li { font-size: 1rem; line-height: 1.65; }
+  .doc .wu-summary p.wu-skills { font-size: 0.95rem; line-height: 1.6; color: #cfc6b5; }
+  .doc .wu-summary p.wu-skills strong { color: #f1b53a; }
 </style>
 </head>
 <body class="doc-dark">
@@ -53,6 +63,17 @@
 <div class="wrap">
   <article class="doc doc-card">
     <p>All files created in the development of this project can be found <a href="https://drive.google.com/drive/folders/1lCSCQb5Khm5-R3O7_8rkQIO7oEpXys0i?usp=sharing" target="_blank" rel="noopener">here</a>.</p>
+
+    <section class="wu-summary" aria-label="Summary">
+      <p class="eyebrow">Summary</p>
+      <ul>
+        <li>A website that generates statistically likely, historically based life stories of Zimbabweans living from 2000 onwards, plus an AI-narrated video of one of them, George.</li>
+        <li>A 1,000+ line Python model, built with Claude, that simulates each person year by year from probabilities drawn from World Bank population data, economic research and inflation statistics, with traceable results.</li>
+        <li>Real interviews from Kubatana, a Zimbabwean digital archive, are matched to generated people by estimating each interviewee&rsquo;s income level, so opinions fit the person&rsquo;s economic situation.</li>
+        <li>Stories written with LLMs through a carefully edited prompt, refined over several iterations to limit AI hallucinations.</li>
+      </ul>
+      <p class="wu-skills"><strong>Skills:</strong> Python, statistical modeling, data collection and cleaning, prompt engineering, web development, AI audio and video production.</p>
+    </section>
 
     <h2 class="wu-section">Purpose:</h2>
     <p>As an elementary school student, I recall learning the basic meaning of inflation, and as part of the support materials, a table showed the different inflation rates for various countries. This table showed Zimbabwe as the country in the world with the worst inflation rate at the time. I recall viewing the number in disbelief and asking the teacher how that was even possible. A decade later, I am still wondering what route will Zimbabwe’s economy take?</p>
