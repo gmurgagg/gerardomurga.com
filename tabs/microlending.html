@@ -31,12 +31,6 @@
   <div class="progress"><span id="progress-bar"></span></div>
   <div class="wrap">
     <nav class="nav-sub">
-      <a class="back" href="../index.html#projects"><span class="arrow">&larr;</span> Back</a>
-      <span class="nav-links">
-        <a href="../index.html#about">About</a>
-        <a href="../index.html#projects">Projects</a>
-        <a href="../index.html#other">Other</a>
-      </span>
     </nav>
   </div>
 </div>
@@ -69,7 +63,7 @@
     </a>
     <p>For <strong>CS109</strong>, Stanford&rsquo;s probability course for computer scientists, I built an <strong>interactive educational toy model</strong> that shows how <strong>high or low interest rates affect financially vulnerable borrowers</strong>, so that students and citizens can understand what microlending is and its tradeoffs.</p>
     <p>Microlending&rsquo;s overall impact is <strong>slightly positive</strong>, with about <strong>4.5% higher revenues and profits</strong> for small firms in one Brazilian study, but its <strong>implementation is delicate</strong>: at a high enough rate, a helpful loan can become a debt cycle.</p>
-    <p>For the full argument on why rates in some Latin American microlending can get very high, and what could change that, see my paper on the <a href="papers.html">research papers page</a>.</p>
+    <p>For the full argument on why rates in some Latin American microlending can get very high, and what could change that, see my paper on microlending.</p>
     <p class="doc-actions">
       <a class="work-cta" href="https://microlending-rates-cs109.streamlit.app/" target="_blank" rel="noopener">Open the site <span aria-hidden="true">&#8599;</span></a>
       <a class="doc-link-btn" href="https://youtu.be/-boLdoQEGDY" target="_blank" rel="noopener">Video walkthrough <span aria-hidden="true">&#8599;</span></a>
@@ -84,7 +78,7 @@
     <h3>Why I built it</h3>
     <p>I come from a very large, tight-knit family in Mexico, where we can lend each other small amounts at <strong>0% interest</strong> instead of going to a bank. That is a privilege. Many people without that network, and without access to traditional credit, turn to <strong>informal moneylenders or microlenders</strong>, where rates are higher to cover the extra risk and, <strong>in some cases, can get very high</strong>. Microlending and its consequences are still poorly understood, especially in the developed countries that build and export these financial models.</p>
 
-    <p>Microlending itself is not the problem. As I found in my <a href="papers.html">research paper</a>, its overall impact is <strong>slightly positive</strong>: randomized evaluations in <strong>six countries</strong> found it is not transformative, but it gives borrowers <strong>more freedom in their choices</strong>, and in Brazil, access to credit from the fintech Avante raised small firms&rsquo; <strong>monthly revenues and profits by about 4.5%</strong>. Demand is also huge, with a <strong>finance gap of about US$5.7 trillion</strong> for small businesses in developing countries. But its <strong>implementation is delicate</strong>: the same loan that helps a business grow can, at a high enough rate, become hard to escape. That thin line is what this model explores.</p>
+    <p>Microlending itself is not the problem. As I found in my research paper, its overall impact is <strong>slightly positive</strong>: randomized evaluations in <strong>six countries</strong> found it is not transformative, but it gives borrowers <strong>more freedom in their choices</strong>, and in Brazil, access to credit from the fintech Avante raised small firms&rsquo; <strong>monthly revenues and profits by about 4.5%</strong>. Demand is also huge, with a <strong>finance gap of about US$5.7 trillion</strong> for small businesses in developing countries. But its <strong>implementation is delicate</strong>: the same loan that helps a business grow can, at a high enough rate, become hard to escape. That thin line is what this model explores.</p>
 
     <h3>How the model works</h3>
     <p>The app simulates the <strong>alternative credit scoring</strong> many microlenders use instead of a FICO score, since their customers often run informal businesses with little reliable financial data. The user&rsquo;s credit score is a <strong>weighted linear combination</strong> of three parts, plus a bonus for savings:</p>
