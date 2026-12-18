@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Agenda · Gerardo Murga</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Jost:wght@700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #10294f; --card: #0b1b35; --ink: #f6efe2; --muted: #b9c2d3; --gold: #d99a1f; --line: rgba(255,255,255,0.14); --soft: rgba(255,255,255,0.06); --rest: #f0a585; }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1rem/1.5 "Inter", system-ui, sans-serif; overflow-x: clip; }
+  .wrap { max-width: 520px; margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) 16px max(32px, env(safe-area-inset-bottom)); }
+  h1 { margin: 0 0 14px; font: 700 2rem/1.05 "Jost", "Futura", system-ui, sans-serif; }
+  h2 { margin: 0 0 12px; font: 700 1.3rem/1.1 "Jost", "Futura", system-ui, sans-serif; }
+  button { font: 600 0.95rem "Inter", system-ui, sans-serif; min-height: 44px; border: 0; border-radius: 12px; cursor: pointer; color: var(--ink); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .nav { display: flex; align-items: center; gap: 8px; }
+  .nav b { flex: 1; font-weight: 600; font-size: 1.05rem; }
+  .nav b::first-letter { text-transform: uppercase; }
+  .ic { width: 44px; background: var(--soft); font-size: 1.3rem; }
+  .today { padding: 0 14px; background: var(--soft); }
+  .tag { display: none; margin-top: 10px; width: fit-content; background: var(--rest); color: #2a130a; border-radius: 999px; padding: 3px 12px; font-size: 0.85rem; font-weight: 600; }
+  .tag.on { display: block; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.85rem; color: var(--muted); margin: 16px 0 8px; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  #cal { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 6px 12px; }
+  .row { display: grid; grid-template-columns: 52px minmax(0, 1fr); border-top: 1px solid var(--line); }
+  .row:first-child { border-top: 0; }
+  .row.half { border-top-style: dashed; }
+  .t { font-size: 0.8rem; color: var(--muted); padding-top: 7px; }
+  .half .t { opacity: 0.6; }
+  .slot { margin: 3px 0; min-height: 38px; text-align: left; padding: 0 12px; background: var(--soft); color: var(--muted); font-weight: 500; border-radius: 10px; }
+  .slot.busy { background: linear-gradient(180deg, #f1b53a, var(--gold)); color: #17130a; font-weight: 600; }
+  .slot.now { box-shadow: inset 3px 0 0 var(--rest); }
+  .off .slot { background: repeating-linear-gradient(135deg, var(--soft) 0 8px, transparent 8px 16px); cursor: default; }
+  .end { font-size: 0.8rem; color: var(--muted); padding: 4px 0 2px; border-top: 1px solid var(--line); }
+  section { margin-top: 24px; }
+  .btns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+  .main { background: linear-gradient(180deg, #f1b53a, var(--gold)); color: #17130a; }
+  .sec { background: var(--soft); border: 1px solid var(--line); }
+  .pick { display: none; gap: 10px; margin-top: 12px; }
+  .pick.on { display: flex; }
+  .pick input { flex: 1; font: inherit; font-size: 16px; min-height: 44px; padding: 0 12px; color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: 12px; color-scheme: dark; }
+  .pick button { padding: 0 16px; }
+  ul { list-style: none; padding: 0; margin: 14px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  li { display: flex; align-items: center; gap: 2px; background: rgba(240,165,133,0.16); color: var(--rest); border-radius: 999px; padding-left: 12px; font-size: 0.85rem; font-weight: 600; }
+  li button { min-height: 36px; width: 36px; background: none; color: inherit; font-size: 1.1rem; }
+  .empty { color: var(--muted); font-size: 0.85rem; margin: 12px 0 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Agenda del día</h1>
+  <div class="nav">
+    <button class="ic" id="prev" aria-label="Día anterior">‹</button>
+    <b id="day"></b>
+    <button class="today" id="hoy">Hoy</button>
+    <button class="ic" id="next" aria-label="Día siguiente">›</button>
+  </div>
+  <div class="tag" id="tag">Día de descanso</div>
+
+  <div class="legend">
+    <span><i style="background:rgba(255,255,255,0.12)"></i>Libre</span>
+    <span><i style="background:var(--gold)"></i>Ocupado</span>
+    <span>Toca un bloque para cambiarlo</span>
+  </div>
+  <div id="cal"></div>
+
+  <section>
+    <h2>Días de descanso</h2>
+    <div class="btns">
+      <button class="main" id="addThis">Agregar este día</button>
+      <button class="sec" id="addOther">Agregar otro día</button>
+    </div>
+    <div class="pick" id="pick">
+      <input type="date" id="fecha" aria-label="Fecha de descanso">
+      <button class="main" id="ok">Agregar</button>
+    </div>
+    <ul id="list"></ul>
+    <p class="empty" id="empty">Aún no hay días de descanso.</p>
+  </section>
+</div>
+
+<script>
+{
+  const START = 8, END = 20; // 8:00 a 20:00, bloques de 30 min
+  const $ = id => document.getElementById(id);
+  const KEY = 'agenda-v1';
+  let S = { busy: {}, rest: [] };
+  try { S = JSON.parse(localStorage.getItem(KEY)) || S; } catch (e) {}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+
+  const pad = n => String(n).padStart(2, '0');
+  const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+  const label = i => `${pad(Math.floor(i / 2))}:${i % 2 ? '30' : '00'}`; // i = índice de media hora desde 00:00
+  const fmtLong = d => d.toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' });
+  const fmtShort = d => d.toLocaleDateString('es', { weekday: 'short', day: 'numeric', month: 'short' });
+
+  let cur = new Date(); cur.setHours(0, 0, 0, 0);
+
+  function render() {
+    const k = ymd(cur), off = S.rest.includes(k), busy = S.busy[k] || [];
+    $('day').textContent = fmtLong(cur);
+    $('tag').classList.toggle('on', off);
+    $('addThis').textContent = off ? 'Quitar este día' : 'Agregar este día';
+
+    const now = new Date(), nowIdx = now.getHours() * 2 + (now.getMinutes() >= 30 ? 1 : 0), isToday = ymd(now) === k;
+    const rows = [];
+    for (let i = START * 2; i < END * 2; i++) {
+      const b = busy.includes(i);
+      rows.push(`<div class="row${i % 2 ? ' half' : ''}${off ? ' off' : ''}"><span class="t">${label(i)}</span><button class="slot${b ? ' busy' : ''}${isToday && i === nowIdx ? ' now' : ''}" data-i="${i}" ${off ? 'disabled' : ''} aria-pressed="${b}">${off ? 'Descanso' : b ? 'Ocupado' : 'Libre'}</button></div>`);
+    }
+    rows.push(`<div class="end">${label(END * 2)}</div>`);
+    $('cal').innerHTML = rows.join('');
+
+    const list = [...S.rest].sort();
+    $('list').innerHTML = list.map(r => `<li>${fmtShort(parse(r))}<button data-r="${r}" aria-label="Quitar ${r}">×</button></li>`).join('');
+    $('empty').style.display = list.length ? 'none' : 'block';
+  }
+
+  const go = n => { cur.setDate(cur.getDate() + n); render(); };
+  const toggleRest = k => { const p = S.rest.indexOf(k); p < 0 ? S.rest.push(k) : S.rest.splice(p, 1); save(); render(); };
+
+  $('cal').addEventListener('click', e => {
+    const b = e.target.closest('.slot'); if (!b || b.disabled) return;
+    const k = ymd(cur), i = +b.dataset.i, a = S.busy[k] || (S.busy[k] = []);
+    const p = a.indexOf(i); p < 0 ? a.push(i) : a.splice(p, 1);
+    save(); render();
+  });
+  $('prev').onclick = () => go(-1);
+  $('next').onclick = () => go(1);
+  $('hoy').onclick = () => { cur = new Date(); cur.setHours(0, 0, 0, 0); render(); };
+  $('addThis').onclick = () => toggleRest(ymd(cur));
+  $('addOther').onclick = () => { $('pick').classList.toggle('on'); $('fecha').value = ymd(cur); $('fecha').focus(); };
+  $('ok').onclick = () => { const v = $('fecha').value; if (v && !S.rest.includes(v)) { S.rest.push(v); save(); render(); } $('pick').classList.remove('on'); };
+  $('list').addEventListener('click', e => { const b = e.target.closest('button'); if (b) toggleRest(b.dataset.r); });
+
+  render();
+}
+</script>
+</body>
+</html>
