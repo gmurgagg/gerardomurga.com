@@ -94,6 +94,7 @@
   .barra .msg { flex: 1 1 100%; margin: 0; }
   #mover input, #mover select, #mover button { flex: 1 1 42%; }
   #mover input, #mover select { font: inherit; font-size: 16px; min-height: 44px; padding: 0 10px; color: var(--ink); background: #1a2942; border: 1px solid var(--line); border-radius: 12px; color-scheme: dark; }
+  #mover #moverBorrar { flex: 1 1 100%; background: none; border: 1px solid var(--rest); color: var(--rest); }
   .cita { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
   .cita.origen { opacity: 0.4; }
   .cita.movida { outline: 2px dashed var(--ink); outline-offset: -2px; z-index: 2; }
@@ -170,7 +171,7 @@
     <span><i style="background:var(--gold)"></i>Cita</span>
     <span><i style="background:rgba(241,181,58,0.2);border:1px dashed var(--gold)"></i>Por confirmar</span>
     <span><i style="background:var(--stop)"></i>Chat detenido</span>
-    <span>Toca un bloque para cambiarlo. Mantén presionada una cita para moverla.</span>
+    <span>Toca un bloque para cambiarlo. Mantén presionada una cita para moverla o cancelarla.</span>
   </div>
   <div id="cal"></div>
 
@@ -200,8 +201,9 @@
     <input type="date" id="moverDia" aria-label="Nuevo día">
     <select id="moverHora" aria-label="Nueva hora"></select>
     <p class="msg" id="moverMsg" role="status"></p>
-    <button class="sec" id="moverNo">Cancelar</button>
+    <button class="sec" id="moverNo">Cerrar</button>
     <button class="main" id="moverSi">Guardar</button>
+    <button id="moverBorrar">Cancelar cita</button>
   </div>
   <div class="barra" id="barraCita" hidden>
     <span id="citaElegida"></span>
@@ -563,19 +565,20 @@
     renderQuien();
     if (!mv) return;
     const { c, k, day, time, busy, done } = mv, name = c.persona || 'Sin nombre';
-    $('moverTexto').textContent = done ? `Listo: ${name} quedó el ${fmtShort(parse(day))} a las ${time}. Avísale del cambio${c.telefono ? ` al ${c.telefono}` : ''}.`
+    $('moverTexto').textContent = done === 'cancelada' ? `Cita cancelada: ${name}, ${fmtShort(parse(k))} a las ${c.inicio}. Avísale${c.telefono ? ` al ${c.telefono}` : ''}.`
+      : done ? `Listo: ${name} quedó el ${fmtShort(parse(day))} a las ${time}. Avísale del cambio${c.telefono ? ` al ${c.telefono}` : ''}.`
       : `${name}: ${c.inicio}${day === k ? '' : ` del ${fmtShort(parse(k))}`} → ${changed() ? `${time}${day === k ? '' : ` del ${fmtShort(parse(day))}`}` : 'elige día y hora'}`;
-    $('moverDia').hidden = $('moverHora').hidden = $('moverSi').hidden = !!done;
+    $('moverDia').hidden = $('moverHora').hidden = $('moverSi').hidden = $('moverBorrar').hidden = !!done;
     if (!done) {
       const times = new Set([time, c.inicio]);
       for (let m = 360; m <= 1320; m += 15) if (m + length(c) <= 1440) times.add(clock(m));
       $('moverHora').innerHTML = [...times].sort().map(t => `<option${t === time ? ' selected' : ''}>${t}</option>`).join('');
       $('moverDia').value = day;
     }
-    $('moverDia').disabled = $('moverHora').disabled = $('moverNo').disabled = !!busy;
+    $('moverDia').disabled = $('moverHora').disabled = $('moverNo').disabled = $('moverBorrar').disabled = !!busy;
     $('moverSi').disabled = busy || !changed();
-    $('moverSi').textContent = busy ? 'Guardando…' : 'Guardar';
-    $('moverNo').textContent = done ? 'Cerrar' : 'Cancelar';
+    $('moverSi').textContent = busy === 'mover' ? 'Guardando…' : 'Guardar';
+    $('moverBorrar').textContent = busy === 'cancelar' ? 'Cancelando…' : 'Cancelar cita';
     $('moverMsg').textContent = note;
   }
 
@@ -594,10 +597,36 @@
   }
   const closeMove = () => { if (!mv || mv.busy) return; const redraw = changed(); mv = null; renderMove(); if (redraw) render(); };
 
+  function moveGone() {
+    mv = null;
+    $('msg').textContent = 'Esa cita cambió mientras la tenías abierta. Revisa cómo quedó e intenta de nuevo.';
+    $('msg').scrollIntoView({ block: 'center' });
+  }
+
+  // Queda en la base como cancelada y la hora se libera para la IA.
+  async function cancelCita() {
+    if (!mv || mv.busy || mv.done) return;
+    const it = mv, u = user, { c, k } = it;
+    if (!confirm(`¿Cancelar la cita de ${c.persona || 'este cliente'} del ${fmtShort(parse(k))} a las ${c.inicio}? La hora queda libre.`)) return;
+    it.busy = 'cancelar'; renderMove();
+    const { data, error } = await db.rpc('owner_cancel_appointment', { p_appointment_id: c.id, p_expected: c.empieza });
+    if (user !== u) return;
+    if (!error) {
+      if (data && citas[k]) citas[k] = citas[k].filter(x => x.id !== c.id);
+      await load(k);
+      if (user !== u) return;
+    }
+    it.busy = false; loadPend();
+    if (!error && data) { it.done = 'cancelada'; cur = parse(k); }
+    if (!error && !data) moveGone();
+    renderMove(error ? 'No se pudo cancelar la cita. Revisa tu conexión e intenta de nuevo.' : '');
+    render();
+  }
+
   async function saveMove() {
     if (!changed() || mv.busy || mv.done) return;
     const it = mv, u = user;
-    it.busy = true; renderMove();
+    it.busy = 'mover'; renderMove();
     const { data, error } = await db.rpc('owner_move_appointment', { p_appointment_id: it.c.id, p_expected: it.c.empieza, p_date: it.day, p_time: it.time });
     if (user !== u) return;
     const why = error ? 'otro' : data.error;
@@ -605,7 +634,7 @@
     if (user !== u) return;
     it.busy = false; loadPend();
     if (!why) { it.done = true; cur = parse(it.day); }
-    if (why === 'cambio') { mv = null; $('msg').textContent = 'Esa cita cambió mientras la movías. Revisa cómo quedó e intenta de nuevo.'; $('msg').scrollIntoView({ block: 'center' }); }
+    if (why === 'cambio') moveGone();
     renderMove({
       lleno: `${it.c.empleado} ya tiene ese horario ocupado. Elige otra hora.`,
       descanso: 'Ese día es de descanso. Elige otro.',
@@ -754,6 +783,7 @@
   $('moverHora').onchange = () => { mv.time = $('moverHora').value; renderMove(); render(); };
   $('moverNo').onclick = closeMove;
   $('moverSi').onclick = saveMove;
+  $('moverBorrar').onclick = cancelCita;
 
   $('cal').addEventListener('click', e => {
     if (dragged) return;
