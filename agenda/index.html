@@ -88,7 +88,16 @@
   .barra { flex-wrap: wrap; }
   .barra > span { flex: 1 1 100%; font-weight: 600; overflow-wrap: anywhere; }
   .barra small { display: block; font-weight: 400; color: var(--muted); }
+  .barra > small { flex: 1 1 100%; overflow-wrap: anywhere; }
   .barra button { flex: 1; padding: 0 14px; }
+  .barra button:disabled { opacity: 0.5; cursor: default; }
+  .barra .msg { flex: 1 1 100%; margin: 0; }
+  #mover input, #mover select, #mover button { flex: 1 1 42%; }
+  #mover input, #mover select { font: inherit; font-size: 16px; min-height: 44px; padding: 0 10px; color: var(--ink); background: #1a2942; border: 1px solid var(--line); border-radius: 12px; color-scheme: dark; }
+  .cita { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  .cita.origen { opacity: 0.4; }
+  .cita.movida { outline: 2px dashed var(--ink); outline-offset: -2px; z-index: 2; }
+  .cita.arrastra { z-index: 3; cursor: grabbing; box-shadow: 0 6px 18px rgba(0,0,0,0.5); }
   .msg { color: var(--rest); font-size: 0.9rem; margin: 12px 0; }
   .msg:empty { display: none; }
   #login { display: grid; gap: 10px; }
@@ -161,7 +170,7 @@
     <span><i style="background:var(--gold)"></i>Cita</span>
     <span><i style="background:rgba(241,181,58,0.2);border:1px dashed var(--gold)"></i>Por confirmar</span>
     <span><i style="background:var(--stop)"></i>Chat detenido</span>
-    <span>Toca un bloque para cambiarlo</span>
+    <span>Toca un bloque para cambiarlo. Mantén presionada una cita para moverla.</span>
   </div>
   <div id="cal"></div>
 
@@ -185,8 +194,18 @@
     <p class="empty" id="avisosInfo" role="status"></p>
   </section>
   <button id="salir">Cerrar sesión</button>
+  <div class="barra" id="mover" hidden>
+    <span id="moverTexto"></span>
+    <small id="moverQuien"></small>
+    <input type="date" id="moverDia" aria-label="Nuevo día">
+    <select id="moverHora" aria-label="Nueva hora"></select>
+    <p class="msg" id="moverMsg" role="status"></p>
+    <button class="sec" id="moverNo">Cancelar</button>
+    <button class="main" id="moverSi">Guardar</button>
+  </div>
   <div class="barra" id="barraCita" hidden>
     <span id="citaElegida"></span>
+    <small id="citaQuien"></small>
     <button class="sec" id="rechazar">Rechazar</button>
     <button class="main" id="confirmar">Confirmar</button>
   </div>
@@ -339,7 +358,7 @@
     $('elegido').textContent = chosen ? chatName(chosen) : '';
   }
 
-  const pickChat = id => { if (sending) return; sel = id; pend = null; renderPend(); $('chatMsg').textContent = ''; renderChats(); };
+  const pickChat = id => { if (sending) return; closeMove(); sel = id; pend = null; renderPend(); $('chatMsg').textContent = ''; renderChats(); };
 
   // Citas que la IA apartó y esperan a la dueña (servicios con anticipo). Ya ocupan su hora.
   let pendientes = [], pend = null, pendTurn = 0, answering = false;
@@ -358,9 +377,39 @@
     $('pendList').innerHTML = pendientes.map(p => `<button class="chat pend" data-id="${esc(p.id)}" aria-pressed="${p.id === pend?.id}">${esc(p.persona || 'Sin nombre')} · ${esc(p.servicio)}<span>${fmtShort(parse(p.fecha))}, ${esc(p.inicio)}–${esc(p.fin)} · ${esc(p.empleado)}${p.telefono ? ` · ${esc(p.telefono)}` : ''}</span></button>`).join('');
     $('barraCita').hidden = !pend;
     $('citaElegida').innerHTML = pend ? `${esc(pend.persona || 'Sin nombre')}<small>${esc(pend.servicio)} · ${fmtShort(parse(pend.fecha))}, ${esc(pend.inicio)}</small>` : '';
+    renderQuien();
   }
 
-  const pickPend = p => { if (answering) return; pend = p; $('citaMsg').textContent = ''; renderPend(); renderChats(); };
+  // Con qué nombre de WhatsApp escribió el cliente, o su teléfono si no tiene nombre.
+  let contactos = {}; // teléfono -> nombre, null si no hay
+  const buscando = new Set();
+
+  function contacto(c) {
+    const t = c.telefono;
+    if (!t) return 'Sin WhatsApp registrado';
+    const name = chatOf(c)?.persona || contactos[t];
+    if (name === undefined) { loadContacto(t); return 'WhatsApp: buscando…'; }
+    return `WhatsApp: ${name || t}`;
+  }
+
+  function renderQuien() {
+    $('citaQuien').textContent = pend ? contacto(pend) : '';
+    $('moverQuien').textContent = mv ? contacto(mv.c) : '';
+  }
+
+  async function loadContacto(t) {
+    const u = user;
+    if (buscando.has(t)) return;
+    buscando.add(t);
+    const { data, error } = await db.functions.invoke('contact-name', { body: { telefono: t } });
+    buscando.delete(t);
+    if (user !== u) return;
+    contactos[t] = error ? null : data.nombre;
+    renderQuien();
+    if (error) delete contactos[t]; // se queda el teléfono y se reintenta al volver a tocar
+  }
+
+  const pickPend = p => { if (answering) return; closeMove(); pend = p; $('citaMsg').textContent = ''; renderPend(); renderChats(); };
 
   async function answer(yes) {
     const p = pend, u = user;
@@ -394,7 +443,7 @@
     $('cMsg').textContent = $('citaMsg').textContent = $('cAviso').textContent = '';
     manual = {}; libres = []; telAuto = false;
     const chat = chats.find(x => x.id === sel), today = ymd(new Date());
-    sel = null; if (!answering) pend = null; // sin barra encima del formulario
+    closeMove(); sel = null; if (!answering) pend = null; // sin barra encima del formulario
     renderPend(); renderChats();
     $('cDia').value = ymd(cur) < today ? today : ymd(cur);
     $('cServicio').innerHTML = '<option value="">Cargando…</option>';
@@ -477,7 +526,7 @@
     const flush = () => {
       for (const { c, col } of group) {
         const d = ends(c) - mins(c.inicio), w = 100 / cols.length, chat = chatOf(c);
-        html += `<div class="cita${d < 30 ? ' corta' : d >= 60 ? ' larga' : ''}${c.pendiente ? ' pendiente' : chat ? ' parada' : ''}" data-id="${esc(c.id)}"${chat ? ` data-chat="${esc(chat.id)}"` : ''} tabindex="0" style="top:${rem(mins(c.inicio) - from * 30)};height:${rem(d)};left:${col * w}%;width:${w}%"><b>${esc(c.persona || 'Sin nombre')}</b> <span>${esc(c.servicio)} · ${esc(c.empleado)} · ${esc(c.inicio)}–${esc(c.fin)}</span></div>`;
+        html += `<div data-id="${esc(c.id)}" class="cita${c.clase ? ` ${c.clase}` : ''}${d < 30 ? ' corta' : d >= 60 ? ' larga' : ''}${c.pendiente ? ' pendiente' : chat ? ' parada' : ''}" data-id="${esc(c.id)}"${chat ? ` data-chat="${esc(chat.id)}"` : ''} tabindex="0" style="top:${rem(mins(c.inicio) - from * 30)};height:${rem(d)};left:${col * w}%;width:${w}%"><b>${esc(c.persona || 'Sin nombre')}</b> <span>${esc(c.servicio)} · ${esc(c.empleado)} · ${esc(c.inicio)}–${esc(c.fin)}</span></div>`;
       }
       group = []; cols = [];
     };
@@ -494,13 +543,86 @@
     return html;
   }
 
+  // Mover una cita: mv guarda la propuesta hasta que se guarda o se cancela.
+  let mv = null, drag = null, dragged = false;
+  const clock = m => `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60)}`;
+  const length = c => ends(c) - mins(c.inicio);
+  const changed = () => mv && (mv.day !== mv.k || mv.time !== mv.c.inicio);
+
+  // La lista del día con la cita en su lugar propuesto, o tenue si se va a otro día.
+  function withMove(k, day) {
+    if (!changed() || mv.done) return day;
+    const list = day.filter(c => c.id !== mv.c.id), there = mv.day === k;
+    if (there) list.push({ ...mv.c, inicio: mv.time, fin: clock(mins(mv.time) + length(mv.c)), clase: 'movida' });
+    else if (mv.k === k) list.push({ ...mv.c, clase: 'origen' });
+    return list;
+  }
+
+  function renderMove(note = '') {
+    $('mover').hidden = !mv;
+    renderQuien();
+    if (!mv) return;
+    const { c, k, day, time, busy, done } = mv, name = c.persona || 'Sin nombre';
+    $('moverTexto').textContent = done ? `Listo: ${name} quedó el ${fmtShort(parse(day))} a las ${time}. Avísale del cambio${c.telefono ? ` al ${c.telefono}` : ''}.`
+      : `${name}: ${c.inicio}${day === k ? '' : ` del ${fmtShort(parse(k))}`} → ${changed() ? `${time}${day === k ? '' : ` del ${fmtShort(parse(day))}`}` : 'elige día y hora'}`;
+    $('moverDia').hidden = $('moverHora').hidden = $('moverSi').hidden = !!done;
+    if (!done) {
+      const times = new Set([time, c.inicio]);
+      for (let m = 360; m <= 1320; m += 15) if (m + length(c) <= 1440) times.add(clock(m));
+      $('moverHora').innerHTML = [...times].sort().map(t => `<option${t === time ? ' selected' : ''}>${t}</option>`).join('');
+      $('moverDia').value = day;
+    }
+    $('moverDia').disabled = $('moverHora').disabled = $('moverNo').disabled = !!busy;
+    $('moverSi').disabled = busy || !changed();
+    $('moverSi').textContent = busy ? 'Guardando…' : 'Guardar';
+    $('moverNo').textContent = done ? 'Cerrar' : 'Cancelar';
+    $('moverMsg').textContent = note;
+  }
+
+  // Una sola barra a la vez: abrir esta cierra la del chat y la de confirmar.
+  function startMove(c, k) {
+    if (mv?.c.id !== c.id || mv.done) mv = { c, k, day: k, time: c.inicio };
+    sel = null; if (!answering) pend = null;
+    renderPend(); renderChats(); renderMove();
+  }
+
+  function openMove(c, k) {
+    if (mv?.busy || abierta() || !c?.empieza) return;
+    const redraw = changed();
+    startMove(c, k);
+    if (redraw) render();
+  }
+  const closeMove = () => { if (!mv || mv.busy) return; const redraw = changed(); mv = null; renderMove(); if (redraw) render(); };
+
+  async function saveMove() {
+    if (!changed() || mv.busy || mv.done) return;
+    const it = mv, u = user;
+    it.busy = true; renderMove();
+    const { data, error } = await db.rpc('owner_move_appointment', { p_appointment_id: it.c.id, p_expected: it.c.empieza, p_date: it.day, p_time: it.time });
+    if (user !== u) return;
+    const why = error ? 'otro' : data.error;
+    if (!why || why === 'cambio') await Promise.all([...new Set([it.k, it.day])].map(d => load(d)));
+    if (user !== u) return;
+    it.busy = false; loadPend();
+    if (!why) { it.done = true; cur = parse(it.day); }
+    if (why === 'cambio') { mv = null; $('msg').textContent = 'Esa cita cambió mientras la movías. Revisa cómo quedó e intenta de nuevo.'; $('msg').scrollIntoView({ block: 'center' }); }
+    renderMove({
+      lleno: `${it.c.empleado} ya tiene ese horario ocupado. Elige otra hora.`,
+      descanso: 'Ese día es de descanso. Elige otro.',
+      pasado: 'Esa hora ya pasó. Elige otra.',
+      otro: 'No se pudo mover la cita. Revisa tu conexión e intenta de nuevo.'
+    }[why]);
+    render();
+  }
+
   function render() {
     const k = ymd(cur), off = rest.includes(k);
     $('day').textContent = fmtLong(cur);
     $('tag').classList.toggle('on', off);
     $('addThis').textContent = off ? 'Quitar este día' : 'Agregar este día';
 
-    const day = citas[k];
+    if (drag?.on) return; // no redibujar mientras se arrastra una cita
+    const day = citas[k] && withMove(k, citas[k]);
     if (!day) $('cal').innerHTML = '<p class="empty">Citas sin cargar.</p>';
     else {
       const from = Math.min(START * 2, ...day.map(c => Math.floor(mins(c.inicio) / 30)));
@@ -513,7 +635,7 @@
       }
       const now = new Date(), m = now.getHours() * 60 + now.getMinutes();
       const line = ymd(now) === k && m >= from * 30 && m < to * 30 ? `<div class="ahora" style="top:${rem(m - from * 30)}"></div>` : '';
-      $('cal').innerHTML = `<div class="dia">${rows}<div class="row end"><span class="t">${label(to)}</span><div class="cell"></div></div><div class="citas">${citasHTML(day, from)}</div>${line}</div>`;
+      $('cal').innerHTML = `<div class="dia" data-from="${from}">${rows}<div class="row end"><span class="t">${label(to)}</span><div class="cell"></div></div><div class="citas">${citasHTML(day, from)}</div>${line}</div>`;
     }
 
     const list = rest.filter(d => d >= ymd(new Date())).sort();
@@ -569,9 +691,75 @@
     $('chatMsg').scrollIntoView({ block: 'center' });
   };
 
+  // Arrastrar: con el dedo hay que mantener presionado, así deslizar sigue moviendo la página.
+  const moving = id => mv && !mv.done && mv.c.id === id ? mv : null;
+  const dropDrag = () => { if (!drag) return; clearTimeout(drag.timer); drag = null; };
+
+  function startDrag() {
+    const d = drag, c = d.c;
+    if (mv?.busy || abierta() || !d.el.isConnected) return dropDrag();
+    d.on = true; d.el.blur();
+    startMove(c, d.k);
+    d.base = mins(mv.time); d.step = d.el.parentElement.offsetHeight / (d.to - d.from); // pixeles por minuto
+    d.el.classList.add('arrastra');
+    navigator.vibrate?.(15);
+  }
+
+  function moveDrag(e) {
+    const d = drag;
+    if (!d || e.pointerId !== d.pointer) return;
+    const dx = e.clientX - d.x, dy = e.clientY + scrollY - d.y;
+    if (!d.on) {
+      if (Math.hypot(dx, dy) < 8) return;
+      if (e.pointerType !== 'mouse') return dropDrag(); // está deslizando la página
+      startDrag();
+      if (!drag) return;
+    }
+    if (e.clientY < 70) scrollBy(0, -12); else if (e.clientY > innerHeight - 70) scrollBy(0, 12);
+    const at = Math.round((d.base + dy / d.step) / 15) * 15;
+    mv.time = clock(Math.max(d.from, Math.min(at, d.to - length(d.c))));
+    d.el.style.top = rem(mins(mv.time) - d.from);
+    renderMove();
+  }
+
+  function endDrag(e) {
+    const d = drag;
+    if (!d || e.pointerId !== d.pointer) return;
+    const was = d.on;
+    dropDrag();
+    if (!was) return;
+    if (e.type === 'pointercancel') mv = null;
+    else { dragged = true; setTimeout(() => { dragged = false; }); } // el toque que sigue no cuenta
+    renderMove(); render();
+  }
+
+  $('cal').addEventListener('pointerdown', e => {
+    const el = e.target.closest('.cita'), k = ymd(cur);
+    if (!el || e.button || drag) return;
+    const c = moving(el.dataset.id)?.c || citas[k]?.find(x => x.id === el.dataset.id);
+    if (!c?.empieza) return;
+    const from = +el.closest('.dia').dataset.from * 30, to = from + (el.closest('.dia').querySelectorAll('.slot').length) * 30;
+    drag = { el, c, k, from, to, pointer: e.pointerId, x: e.clientX, y: e.clientY + scrollY, on: false };
+    if (moving(c.id)) drag.k = mv.k;
+    if (e.pointerType !== 'mouse') drag.timer = setTimeout(startDrag, 350);
+  });
+  addEventListener('pointermove', moveDrag);
+  addEventListener('pointerup', endDrag);
+  addEventListener('pointercancel', endDrag);
+  $('cal').addEventListener('touchmove', e => { if (drag?.on) e.preventDefault(); }, { passive: false });
+  $('cal').addEventListener('contextmenu', e => { if (e.target.closest('.cita')) e.preventDefault(); });
+  $('cal').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.cita')) e.target.click(); });
+
+  $('moverDia').onchange = () => { if (!$('moverDia').value) return renderMove(); mv.day = $('moverDia').value; cur = parse(mv.day); renderMove(); show(); };
+  $('moverHora').onchange = () => { mv.time = $('moverHora').value; renderMove(); render(); };
+  $('moverNo').onclick = closeMove;
+  $('moverSi').onclick = saveMove;
+
   $('cal').addEventListener('click', e => {
+    if (dragged) return;
     const p = pendientes.find(x => x.id === e.target.closest('.cita.pendiente')?.dataset.id); if (p) return pickPend(p);
-    const cita = e.target.closest('.cita[data-chat]'); if (cita) return pickChat(cita.dataset.chat);
+    const cita = e.target.closest('.cita'), dia = ymd(cur);
+    if (cita) return cita.dataset.chat ? pickChat(cita.dataset.chat) : openMove(citas[dia]?.find(c => c.id === cita.dataset.id), dia);
     const b = e.target.closest('.slot'); if (!b || b.disabled) return;
     if (abierta() && !$('cDatos').hidden) { // con el formulario abierto, el bloque elige la hora
       $('cDia').value = ymd(cur); $('cHora').value = label(+b.dataset.i); manual.hora = true;
@@ -683,7 +871,7 @@
       user = id;
       $('login').hidden = !!id; $('app').hidden = !id;
       if (!changed) return;
-      citas = {}; bloqueos = {}; saving.clear(); rest = []; restSaving = false; $('restMsg').textContent = ''; closeForm(); opts = null; pendientes = []; answering = guardando = false; $('citaMsg').textContent = ''; renderPend(); chats = []; renderChats(); $('chatMsg').textContent = '';
+      dropDrag(); mv = null; renderMove(); citas = {}; bloqueos = {}; saving.clear(); rest = []; restSaving = false; $('restMsg').textContent = ''; closeForm(); opts = null; contactos = {}; pendientes = []; answering = guardando = false; $('citaMsg').textContent = ''; renderPend(); chats = []; renderChats(); $('chatMsg').textContent = '';
       setTimeout(() => { show(); loadPend(); loadChats(); loadRest(); moveOldBusy(); moveOldRest(); syncPush(); }); // supabase-js no permite consultas dentro de este aviso
     });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { load(); loadPend(); loadChats(); loadRest(); } });
