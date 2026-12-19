@@ -408,7 +408,7 @@
     if (user !== u) return;
     contactos[t] = error ? null : data.nombre;
     renderQuien();
-    if (error) delete contactos[t]; // se queda el teléfono y se reintenta al volver a tocar
+    if (error) setTimeout(() => { if (user === u) delete contactos[t]; }, 60000); // se queda el teléfono y se reintenta en un minuto
   }
 
   const pickPend = p => { if (answering) return; closeMove(); pend = p; $('citaMsg').textContent = ''; renderPend(); renderChats(); };
