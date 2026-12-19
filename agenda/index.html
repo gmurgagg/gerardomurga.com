@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>Agenda · Gerardo Murga</title>
+<meta name="theme-color" content="#10294f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Jost:wght@700&display=swap" rel="stylesheet">
@@ -62,14 +65,30 @@
   li { display: flex; align-items: center; gap: 2px; background: rgba(240,165,133,0.16); color: var(--rest); border-radius: 999px; padding-left: 12px; font-size: 0.85rem; font-weight: 600; }
   li button { min-height: 36px; width: 36px; background: none; color: inherit; font-size: 1.1rem; }
   .cita.parada { background: var(--stop); }
-  #chats { margin: 16px 0 0; }
+  /* Por confirmar: aparta la hora, pero se ve a medias hasta que la dueña decida. */
+  .cita.pendiente { background: rgba(241,181,58,0.2); border: 1.5px dashed var(--gold); color: var(--ink); }
+  .cita.pendiente:focus { background: #463d2c; }
+  #chats, #pendientes { margin: 16px 0 0; }
   .chat { display: block; width: 100%; margin-top: 8px; padding: 8px 12px; text-align: left; background: var(--stop); color: #17130a; overflow-wrap: anywhere; }
   .chat span { display: block; font-size: 0.8rem; font-weight: 400; }
   .chat[aria-pressed="true"] { outline: 3px solid var(--ink); outline-offset: 2px; }
-  #barra { position: sticky; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 3; display: flex; align-items: center; gap: 10px; margin-top: 16px; padding: 10px 10px 10px 14px; background: var(--card); border: 1px solid var(--stop); border-radius: 14px; }
-  #elegido { flex: 1; font-weight: 600; overflow-wrap: anywhere; }
-  #reactivar { padding: 0 16px; }
-  #reactivar:disabled { opacity: 0.6; cursor: default; }
+  .chat.pend { background: rgba(241,181,58,0.2); border: 1.5px dashed var(--gold); color: var(--ink); }
+  #nueva { width: 100%; margin-top: 14px; }
+  #cita { margin-top: 14px; padding: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; scroll-margin-top: 12px; }
+  #cita label { display: block; margin-bottom: 12px; font-size: 0.85rem; color: var(--muted); }
+  #cita input, #cita select { display: block; width: 100%; margin-top: 4px; font: inherit; font-size: 16px; min-height: 44px; padding: 0 12px; color: var(--ink); background-color: #1c2d4a; border: 1px solid var(--line); border-radius: 12px; color-scheme: dark; }
+  #cita select:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  #cita .btns + .btns, #cita .empty { margin: 0 0 12px; }
+  #sug { display: grid; gap: 6px; margin: -6px 0 12px; }
+  #sug:empty { display: none; }
+  #sug button { padding: 6px 12px; text-align: left; background: var(--soft); border: 1px solid var(--line); overflow-wrap: anywhere; }
+  #sug span { color: var(--muted); font-weight: 400; font-size: 0.85rem; }
+  button:disabled { opacity: 0.6; cursor: default; }
+  .barra { position: sticky; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 3; display: flex; align-items: center; gap: 10px; margin-top: 16px; padding: 10px 10px 10px 14px; background: var(--card); border: 1px solid var(--stop); border-radius: 14px; }
+  .barra { flex-wrap: wrap; }
+  .barra > span { flex: 1 1 100%; font-weight: 600; overflow-wrap: anywhere; }
+  .barra small { display: block; font-weight: 400; color: var(--muted); }
+  .barra button { flex: 1; padding: 0 14px; }
   .msg { color: var(--rest); font-size: 0.9rem; margin: 12px 0; }
   .msg:empty { display: none; }
   #login { display: grid; gap: 10px; }
@@ -98,6 +117,38 @@
   </div>
   <div class="tag" id="tag">Día de descanso</div>
 
+  <button class="main" id="nueva">Nueva cita</button>
+  <form id="cita" hidden>
+    <h2>Nueva cita</h2>
+    <label>Servicio<select id="cServicio" required></select></label>
+    <div id="cDatos" hidden>
+      <div class="btns">
+        <label>Día<input type="date" id="cDia" required></label>
+        <label>Hora<input type="time" id="cHora" required></label>
+      </div>
+      <div class="btns">
+        <label>Empleado<select id="cEmpleado" required></select></label>
+        <label>Minutos<input type="number" id="cMinutos" min="5" max="720" inputmode="numeric" required></label>
+      </div>
+      <p class="empty" id="cAviso"></p>
+      <label>Cliente<input id="cNombre" maxlength="80" placeholder="Nombre" autocomplete="off" required></label>
+      <div id="sug"></div>
+      <label>Teléfono (opcional)<input type="tel" id="cTel" placeholder="614 123 4567" autocomplete="off"></label>
+      <p class="empty" id="cMatch"></p>
+    </div>
+    <p class="msg" id="cMsg" role="status"></p>
+    <div class="btns">
+      <button type="button" class="sec" id="cCerrar">Cerrar</button>
+      <button class="main" id="cGuardar">Agendar</button>
+    </div>
+  </form>
+  <p class="msg" id="citaMsg" role="status"></p>
+
+  <section id="pendientes" hidden>
+    <h2>Por confirmar</h2>
+    <div id="pendList"></div>
+  </section>
+
   <section id="chats" hidden>
     <h2>Chats detenidos</h2>
     <div id="chatList"></div>
@@ -108,6 +159,7 @@
     <span><i style="background:rgba(255,255,255,0.12)"></i>Libre</span>
     <span><i style="background:var(--busy)"></i>Ocupado</span>
     <span><i style="background:var(--gold)"></i>Cita</span>
+    <span><i style="background:rgba(241,181,58,0.2);border:1px dashed var(--gold)"></i>Por confirmar</span>
     <span><i style="background:var(--stop)"></i>Chat detenido</span>
     <span>Toca un bloque para cambiarlo</span>
   </div>
@@ -127,9 +179,20 @@
     <ul id="list"></ul>
     <p class="empty" id="empty">Aún no hay días de descanso.</p>
   </section>
+  <section>
+    <h2>Avisos</h2>
+    <button class="sec" id="avisos" style="width:100%" hidden></button>
+    <p class="empty" id="avisosInfo" role="status"></p>
+  </section>
   <button id="salir">Cerrar sesión</button>
-  <div id="barra" hidden>
+  <div class="barra" id="barraCita" hidden>
+    <span id="citaElegida"></span>
+    <button class="sec" id="rechazar">Rechazar</button>
+    <button class="main" id="confirmar">Confirmar</button>
+  </div>
+  <div class="barra" id="barra" hidden>
     <span id="elegido"></span>
+    <button class="sec" id="citaChat">Nueva cita</button>
     <button class="main" id="reactivar">Reactivar IA</button>
   </div>
   </div>
@@ -272,11 +335,138 @@
       const d = new Date(x.desde), time = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
       return `<button class="chat" data-id="${esc(x.id)}" aria-pressed="${x.id === sel}">${esc(chatName(x))}<span>${x.persona && x.telefono ? `${esc(x.telefono)} · ` : ''}desde ${ymd(d) === ymd(new Date()) ? 'las' : `el ${fmtShort(d)},`} ${time}</span></button>`;
     }).join('');
-    $('barra').hidden = !chosen;
+    $('barra').hidden = !chosen || !!pend;
     $('elegido').textContent = chosen ? chatName(chosen) : '';
   }
 
-  const pickChat = id => { if (sending) return; sel = id; $('chatMsg').textContent = ''; renderChats(); };
+  const pickChat = id => { if (sending) return; sel = id; pend = null; renderPend(); $('chatMsg').textContent = ''; renderChats(); };
+
+  // Citas que la IA apartó y esperan a la dueña (servicios con anticipo). Ya ocupan su hora.
+  let pendientes = [], pend = null, pendTurn = 0, answering = false;
+
+  async function loadPend() {
+    const u = user, t = ++pendTurn;
+    if (!u || answering) return;
+    const { data, error } = await db.rpc('owner_pending_appointments');
+    if (user !== u || pendTurn !== t || error) return; // hay una consulta más nueva
+    pendientes = data; renderPend(); renderChats();
+  }
+
+  function renderPend() {
+    pend = pend && pendientes.find(p => p.id === pend.id) || null;
+    $('pendientes').hidden = !pendientes.length;
+    $('pendList').innerHTML = pendientes.map(p => `<button class="chat pend" data-id="${esc(p.id)}" aria-pressed="${p.id === pend?.id}">${esc(p.persona || 'Sin nombre')} · ${esc(p.servicio)}<span>${fmtShort(parse(p.fecha))}, ${esc(p.inicio)}–${esc(p.fin)} · ${esc(p.empleado)}${p.telefono ? ` · ${esc(p.telefono)}` : ''}</span></button>`).join('');
+    $('barraCita').hidden = !pend;
+    $('citaElegida').innerHTML = pend ? `${esc(pend.persona || 'Sin nombre')}<small>${esc(pend.servicio)} · ${fmtShort(parse(pend.fecha))}, ${esc(pend.inicio)}</small>` : '';
+  }
+
+  const pickPend = p => { if (answering) return; pend = p; $('citaMsg').textContent = ''; renderPend(); renderChats(); };
+
+  async function answer(yes) {
+    const p = pend, u = user;
+    if (!p || answering) return;
+    if (!yes && !confirm(`¿Rechazar la cita de ${p.persona || 'este cliente'}? La hora queda libre.`)) return;
+    answering = true; pendTurn++; // descarta una lista que venga en camino
+    $('confirmar').disabled = $('rechazar').disabled = true;
+    const { data, error } = await db.rpc('owner_answer_appointment', { p_appointment_id: p.id, p_confirm: yes });
+    answering = false;
+    $('confirmar').disabled = $('rechazar').disabled = false;
+    if (user !== u) return;
+    if (!error) pendientes = pendientes.filter(x => x.id !== p.id);
+    const chat = !error && chatOf(p);
+    if (chat) pickChat(chat.id); // sigue avisarle y regresar el chat a la IA
+    renderPend(); renderChats();
+    $('citaMsg').textContent = error ? 'No se pudo guardar. Intenta de nuevo.' : !data ? 'Esa cita ya no estaba por confirmar.' : `Cita ${yes ? 'confirmada' : 'rechazada'}. Avísale a ${p.persona || 'la persona'} por WhatsApp.`;
+    $('citaMsg').scrollIntoView({ block: 'center' });
+    load(p.fecha); loadPend();
+  }
+
+  // Nueva cita hecha por la dueña. Al elegir el servicio se llena lo demás.
+  let opts = null, libres = [], libresTurn = 0, manual = {}, telAuto = false, guardando = false;
+  const abierta = () => !$('cita').hidden;
+  const tel52 = s => { const d = tel(s); return d.length === 10 ? `52${d}` : d; };
+  const plain = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const clienteDe = t => tel52(t) && (opts?.clientes || []).find(c => tel52(c.telefono) === tel52(t));
+
+  async function openForm() {
+    const u = user;
+    $('cita').reset(); $('cDatos').hidden = true; $('cita').hidden = false; $('nueva').hidden = true;
+    $('cMsg').textContent = $('citaMsg').textContent = $('cAviso').textContent = '';
+    manual = {}; libres = []; telAuto = false;
+    const chat = chats.find(x => x.id === sel), today = ymd(new Date());
+    sel = null; if (!answering) pend = null; // sin barra encima del formulario
+    renderPend(); renderChats();
+    $('cDia').value = ymd(cur) < today ? today : ymd(cur);
+    $('cServicio').innerHTML = '<option value="">Cargando…</option>';
+    $('cita').scrollIntoView({ block: 'start' });
+    const { data, error } = await db.rpc('owner_booking_options');
+    if (user !== u || !abierta()) return;
+    if (error) { $('cMsg').textContent = 'No se pudieron cargar los servicios. Cierra e intenta de nuevo.'; return; }
+    opts = data;
+    $('cServicio').innerHTML = '<option value="">Elige el servicio</option>' + opts.servicios.map(s => `<option value="${esc(s.id)}">${esc(s.nombre)}</option>`).join('');
+    if (chat) fillClient({ nombre: clienteDe(chat.telefono)?.nombre || chat.persona, telefono: chat.telefono });
+    renderMatch();
+  }
+
+  const closeForm = () => { $('cita').hidden = true; $('nueva').hidden = false; libresTurn++; };
+
+  function fillClient(c) {
+    $('cNombre').value = c.nombre || ''; $('cTel').value = c.telefono || ''; telAuto = true;
+    $('sug').innerHTML = ''; renderMatch();
+  }
+
+  // Primero quien tiene el chat detenido: casi siempre es quien quiere la cita.
+  function renderSug() {
+    const q = plain($('cNombre').value), seen = new Set();
+    const all = [...chats.map(x => ({ nombre: clienteDe(x.telefono)?.nombre || x.persona, telefono: x.telefono, chat: true })), ...(opts?.clientes || [])];
+    const found = all.filter(c => {
+      const t = tel52(c.telefono);
+      if (!c.nombre || seen.has(t) || !(q ? plain(c.nombre).includes(q) : c.chat)) return false;
+      return seen.add(t);
+    }).slice(0, 4);
+    $('sug').innerHTML = found.map(c => `<button type="button" data-n="${esc(c.nombre)}" data-t="${esc(c.telefono)}">${esc(c.nombre)} <span>${esc(c.telefono)}${c.chat ? ' · chat detenido' : ''}</span></button>`).join('');
+  }
+
+  function renderMatch() {
+    const c = clienteDe($('cTel').value);
+    $('cMatch').textContent = c ? `Ya es cliente: ${c.nombre || c.telefono}.` : tel($('cTel').value) ? 'Cliente nuevo.' : 'Sin teléfono, la IA no sabrá de quién es la cita.';
+  }
+
+  // Quien esté libre a esa hora, salvo que la dueña ya haya elegido a alguien.
+  function suggest() {
+    const s = opts?.servicios.find(x => x.id === $('cServicio').value);
+    if (!s) return;
+    if (!manual.hora) $('cHora').value = libres[0]?.hora || '';
+    const free = libres.filter(l => l.hora === $('cHora').value).map(l => l.empleado);
+    if (!manual.empleado) $('cEmpleado').value = free[0] || s.empleados[0].id;
+    $('cAviso').textContent = !libres.length ? 'Ese día no aparecen horarios libres.' : $('cHora').value && !free.includes($('cEmpleado').value) ? 'Esa hora no aparece libre. Revisa la agenda antes de guardar.' : '';
+  }
+
+  async function loadLibres() {
+    const t = ++libresTurn, u = user;
+    if (!$('cServicio').value || !$('cDia').value) return;
+    const { data, error } = await db.rpc('owner_free_slots', { p_service_id: $('cServicio').value, p_date: $('cDia').value });
+    if (user !== u || libresTurn !== t) return; // ya cambió el servicio o el día
+    libres = error ? [] : data; suggest();
+    if (error) $('cAviso').textContent = 'No se pudieron revisar los horarios libres.';
+  }
+
+  async function saveForm() {
+    const u = user, dia = $('cDia').value;
+    if (guardando || !$('cServicio').value) return;
+    guardando = true; $('cGuardar').disabled = true; $('cMsg').textContent = '';
+    const { data, error } = await db.rpc('owner_book_appointment', { p_service_id: $('cServicio').value, p_worker_id: $('cEmpleado').value, p_date: dia, p_time: $('cHora').value, p_minutes: +$('cMinutos').value, p_client_name: $('cNombre').value.trim(), p_client_phone: $('cTel').value || null });
+    guardando = false; $('cGuardar').disabled = false;
+    if (user !== u) return;
+    if (error || !data.booked) {
+      $('cMsg').textContent = data?.error === 'horario_ocupado' ? 'Esa persona ya tiene algo a esa hora. Elige otra hora o empleado.' : data?.error === 'telefono_invalido' ? 'Revisa el teléfono: 10 dígitos, o con código de país.' : 'No se pudo agendar. Revisa los datos e intenta de nuevo.';
+      return;
+    }
+    const name = $('cNombre').value.trim(), hora = $('cHora').value;
+    closeForm(); cur = parse(dia); show();
+    $('citaMsg').textContent = `Cita de ${name} agendada: ${fmtShort(parse(dia))}, ${hora}.`;
+    $('citaMsg').scrollIntoView({ block: 'center' });
+  }
 
   const ends = c => mins(c.fin) > mins(c.inicio) ? mins(c.fin) : 1440; // termina después de medianoche
   const rem = m => `${m / 10}rem`; // 30 minutos = 3rem
@@ -287,7 +477,7 @@
     const flush = () => {
       for (const { c, col } of group) {
         const d = ends(c) - mins(c.inicio), w = 100 / cols.length, chat = chatOf(c);
-        html += `<div class="cita${d < 30 ? ' corta' : d >= 60 ? ' larga' : ''}${chat ? ' parada' : ''}"${chat ? ` data-chat="${esc(chat.id)}"` : ''} tabindex="0" style="top:${rem(mins(c.inicio) - from * 30)};height:${rem(d)};left:${col * w}%;width:${w}%"><b>${esc(c.persona || 'Sin nombre')}</b> <span>${esc(c.servicio)} · ${esc(c.empleado)} · ${esc(c.inicio)}–${esc(c.fin)}</span></div>`;
+        html += `<div class="cita${d < 30 ? ' corta' : d >= 60 ? ' larga' : ''}${c.pendiente ? ' pendiente' : chat ? ' parada' : ''}" data-id="${esc(c.id)}"${chat ? ` data-chat="${esc(chat.id)}"` : ''} tabindex="0" style="top:${rem(mins(c.inicio) - from * 30)};height:${rem(d)};left:${col * w}%;width:${w}%"><b>${esc(c.persona || 'Sin nombre')}</b> <span>${esc(c.servicio)} · ${esc(c.empleado)} · ${esc(c.inicio)}–${esc(c.fin)}</span></div>`;
       }
       group = []; cols = [];
     };
@@ -331,6 +521,34 @@
     $('empty').style.display = list.length ? 'none' : 'block';
   }
 
+  $('nueva').onclick = openForm;
+  $('citaChat').onclick = openForm;
+  $('cCerrar').onclick = closeForm;
+  $('cita').onsubmit = e => { e.preventDefault(); saveForm(); };
+  $('cServicio').onchange = () => {
+    const s = opts?.servicios.find(x => x.id === $('cServicio').value);
+    $('cDatos').hidden = !s; libres = []; manual.empleado = false;
+    if (!s) return;
+    $('cMinutos').value = s.minutos;
+    $('cEmpleado').innerHTML = s.empleados.map(w => `<option value="${esc(w.id)}">${esc(w.nombre)}</option>`).join('');
+    loadLibres();
+    if (!$('cNombre').value) renderSug();
+  };
+  $('cDia').onchange = loadLibres;
+  $('cHora').onchange = () => { manual.hora = true; suggest(); };
+  $('cEmpleado').onchange = () => { manual.empleado = true; suggest(); };
+  $('cNombre').oninput = () => { if (telAuto) { $('cTel').value = ''; telAuto = false; renderMatch(); } renderSug(); }; // otro nombre, otro cliente
+  $('cTel').oninput = () => { telAuto = false; const c = clienteDe($('cTel').value); if (c?.nombre && !$('cNombre').value) { $('cNombre').value = c.nombre; $('sug').innerHTML = ''; } renderMatch(); };
+  $('sug').addEventListener('click', e => { const b = e.target.closest('button'); if (b) fillClient({ nombre: b.dataset.n, telefono: b.dataset.t }); });
+  $('pendList').addEventListener('click', e => {
+    const b = e.target.closest('.chat'), p = b && pendientes.find(x => x.id === b.dataset.id);
+    if (!p) return;
+    if (p.id === pend?.id) return pickPend(null);
+    cur = parse(p.fecha); show(); pickPend(p);
+  });
+  $('confirmar').onclick = () => answer(true);
+  $('rechazar').onclick = () => answer(false);
+
   const show = () => { $('msg').textContent = ''; render(); load(); };
   const go = n => { cur.setDate(cur.getDate() + n); show(); };
   const toggleRest = k => changeRest(k, !rest.includes(k));
@@ -352,8 +570,13 @@
   };
 
   $('cal').addEventListener('click', e => {
+    const p = pendientes.find(x => x.id === e.target.closest('.cita.pendiente')?.dataset.id); if (p) return pickPend(p);
     const cita = e.target.closest('.cita[data-chat]'); if (cita) return pickChat(cita.dataset.chat);
     const b = e.target.closest('.slot'); if (!b || b.disabled) return;
+    if (abierta() && !$('cDatos').hidden) { // con el formulario abierto, el bloque elige la hora
+      $('cDia').value = ymd(cur); $('cHora').value = label(+b.dataset.i); manual.hora = true;
+      loadLibres(); return $('cita').scrollIntoView({ block: 'start' });
+    }
     toggleBusy(ymd(cur), +b.dataset.i);
   });
   $('prev').onclick = () => go(-1);
@@ -372,7 +595,86 @@
     if (error) $('msg').textContent = error.code === 'invalid_credentials' ? 'Correo o contraseña incorrectos.' : 'No se pudo entrar. Intenta de nuevo.';
     else $('clave').value = '';
   };
-  $('salir').onclick = () => db.auth.signOut({ scope: 'local' });
+  // Avisos en este dispositivo cuando la IA pasa un chat a una persona.
+  const canPush = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const isApple = /iPhone|iPad/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+  let pushOn = false, pushBusy = false;
+
+  function renderPush(note) {
+    const blocked = canPush && Notification.permission === 'denied';
+    $('avisos').hidden = !canPush || blocked;
+    $('avisos').disabled = pushBusy;
+    $('avisos').textContent = pushBusy ? 'Un momento…' : pushOn ? 'Desactivar avisos' : 'Activar avisos';
+    $('avisosInfo').textContent = note || (
+      !canPush ? (isApple ? 'En iPhone o iPad: toca Compartir, luego "Agregar a inicio", y abre la agenda desde ese ícono para activar los avisos.' : 'Este navegador no permite avisos.')
+      : blocked ? 'Los avisos están bloqueados. Permítelos en la configuración del navegador y recarga la página.'
+      : pushOn ? 'Este dispositivo te avisa cuando un cliente necesita atención.'
+      : 'Recibe un aviso aquí cuando un cliente necesite atención.');
+  }
+
+  const getSub = async () => (await navigator.serviceWorker.getRegistration('./'))?.pushManager.getSubscription();
+  const saveSub = async sub => {
+    const { endpoint, keys } = sub.toJSON();
+    const { error } = await db.rpc('owner_save_push', { p_endpoint: endpoint, p_p256dh: keys.p256dh, p_auth: keys.auth });
+    if (error) throw error;
+  };
+
+  // Al entrar: si este dispositivo ya los tenía, se vuelve a guardar por si algo cambió.
+  async function syncPush() {
+    const u = user;
+    pushOn = false; renderPush();
+    if (!u || !canPush) return;
+    try {
+      const sub = Notification.permission === 'granted' && await getSub();
+      if (!sub || user !== u) return;
+      await saveSub(sub);
+      if (user === u) { pushOn = true; renderPush(); }
+    } catch (e) { if (user === u) renderPush('No se pudo comprobar si los avisos están activos.'); }
+  }
+
+  async function turnPushOn() {
+    if (await Notification.requestPermission() !== 'granted') return '';
+    await navigator.serviceWorker.register('sw.js');
+    const reg = await navigator.serviceWorker.ready;
+    const { data, error } = await db.functions.invoke('notify-owner/push-key', { method: 'GET' });
+    if (error) throw error;
+    await (await reg.pushManager.getSubscription())?.unsubscribe();
+    const key = Uint8Array.from(atob(data.key.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    try { await saveSub(sub); } catch (e) { await sub.unsubscribe(); throw e; }
+    pushOn = true;
+    const test = await db.functions.invoke('notify-owner/push-test', { body: { endpoint: sub.endpoint } });
+    return test.error ? 'Avisos activados, pero el de prueba no salió. Desactívalos y vuelve a intentarlo.' : 'Avisos activados. Te mandamos uno de prueba.';
+  }
+
+  // Sin suscripción el navegador ya no recibe nada, aunque la base no conteste.
+  async function turnPushOff() {
+    const sub = await getSub();
+    if (sub) {
+      const { endpoint } = sub;
+      await sub.unsubscribe();
+      await db.rpc('owner_remove_push', { p_endpoint: endpoint });
+    }
+    pushOn = false;
+    return '';
+  }
+
+  $('avisos').onclick = async () => {
+    if (pushBusy) return;
+    const u = user, work = pushOn ? turnPushOff : turnPushOn;
+    let note;
+    pushBusy = true; renderPush();
+    try { note = await work(); } catch (e) { note = 'No se pudo cambiar los avisos. Intenta de nuevo.'; }
+    pushBusy = false;
+    if (user === u) renderPush(note);
+  };
+
+  $('salir').onclick = async () => {
+    $('salir').disabled = true;
+    if (canPush) try { await turnPushOff(); } catch (e) {} // este dispositivo deja de recibir datos de clientes
+    await db.auth.signOut({ scope: 'local' });
+    $('salir').disabled = false;
+  };
 
   if (!db) $('msg').textContent = 'No se pudo cargar la agenda. Revisa tu conexión y recarga la página.';
   else {
@@ -381,11 +683,11 @@
       user = id;
       $('login').hidden = !!id; $('app').hidden = !id;
       if (!changed) return;
-      citas = {}; bloqueos = {}; saving.clear(); rest = []; restSaving = false; $('restMsg').textContent = ''; chats = []; renderChats(); $('chatMsg').textContent = '';
-      setTimeout(() => { show(); loadChats(); loadRest(); moveOldBusy(); moveOldRest(); }); // supabase-js no permite consultas dentro de este aviso
+      citas = {}; bloqueos = {}; saving.clear(); rest = []; restSaving = false; $('restMsg').textContent = ''; closeForm(); opts = null; pendientes = []; answering = guardando = false; $('citaMsg').textContent = ''; renderPend(); chats = []; renderChats(); $('chatMsg').textContent = '';
+      setTimeout(() => { show(); loadPend(); loadChats(); loadRest(); moveOldBusy(); moveOldRest(); syncPush(); }); // supabase-js no permite consultas dentro de este aviso
     });
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) { load(); loadChats(); loadRest(); } });
-    setInterval(() => { if (!document.hidden) { load(); loadChats(); loadRest(); } }, 60000); // citas y chats nuevos cada minuto
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { load(); loadPend(); loadChats(); loadRest(); } });
+    setInterval(() => { if (!document.hidden) { load(); loadPend(); loadChats(); loadRest(); } }, 60000); // citas y chats nuevos cada minuto
   }
 }
 </script>
