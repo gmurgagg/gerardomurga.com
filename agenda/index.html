@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Jost:wght@700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <style>
-  :root { --bg: #10294f; --card: #0b1b35; --ink: #f6efe2; --muted: #b9c2d3; --gold: #d99a1f; --line: rgba(255,255,255,0.14); --soft: rgba(255,255,255,0.06); --rest: #f0a585; }
+  :root { --bg: #10294f; --card: #0b1b35; --ink: #f6efe2; --muted: #b9c2d3; --gold: #d99a1f; --line: rgba(255,255,255,0.14); --soft: rgba(255,255,255,0.06); --rest: #f0a585; --busy: #4f6d9e; }
   * { box-sizing: border-box; min-width: 0; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1rem/1.5 "Inter", system-ui, sans-serif; overflow-x: clip; }
   .wrap { max-width: 520px; margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) 16px max(32px, env(safe-area-inset-bottom)); }
@@ -27,21 +27,29 @@
   .tag.on { display: block; }
   .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.85rem; color: var(--muted); margin: 16px 0 8px; }
   .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
-  #cal { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 6px 12px; }
-  .row { display: grid; grid-template-columns: 52px minmax(0, 1fr); border-top: 1px solid var(--line); }
-  .row:first-child { border-top: 0; }
-  .row.half { border-top-style: dashed; }
-  .t { font-size: 0.8rem; color: var(--muted); padding-top: 7px; }
+  #cal { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px 12px; }
+  /* Regla: 3rem = 30 minutos. La hora queda a la altura de su línea. */
+  .dia { position: relative; }
+  .row { display: grid; grid-template-columns: 52px minmax(0, 1fr); height: 3rem; }
+  .t { font-size: 0.8rem; line-height: 1rem; margin-top: -0.5rem; color: var(--muted); }
   .half .t { opacity: 0.6; }
-  .slot { margin: 3px 0; min-height: 38px; text-align: left; padding: 0 12px; background: var(--soft); color: var(--muted); font-weight: 500; border-radius: 10px; }
-  .slot.busy { background: linear-gradient(180deg, #f1b53a, var(--gold)); color: #17130a; font-weight: 600; }
-  .cita { margin: 3px 0; min-height: 38px; padding: 7px 12px; border-radius: 10px; background: linear-gradient(180deg, #f1b53a, var(--gold)); color: #17130a; font-size: 0.85rem; overflow-wrap: anywhere; }
-  .cita b { display: block; font-size: 0.95rem; font-weight: 600; }
-  .cita.sigue { background: rgba(217,154,31,0.18); color: #f1b53a; }
-  .cita.now { box-shadow: inset 3px 0 0 var(--rest); }
-  .slot.now { box-shadow: inset 3px 0 0 var(--rest); }
-  .off .slot { background: repeating-linear-gradient(135deg, var(--soft) 0 8px, transparent 8px 16px); cursor: default; }
-  .end { font-size: 0.8rem; color: var(--muted); padding: 4px 0 2px; border-top: 1px solid var(--line); }
+  .cell { border-top: 1px solid var(--line); padding: 2px 0; }
+  .half .cell { border-top-style: dashed; }
+  .end { height: 0; }
+  .slot { display: block; width: 100%; height: 100%; min-height: 0; text-align: left; padding: 0 12px; background: var(--soft); color: var(--muted); font-weight: 500; border-radius: 10px; }
+  .slot.busy { background: var(--busy); color: var(--ink); font-weight: 600; }
+  .off .slot { background: repeating-linear-gradient(135deg, var(--soft) 0 8px, transparent 8px 16px); color: var(--muted); font-weight: 500; cursor: default; }
+  /* Citas encima de los bloques; la franja derecha queda libre para tocar el bloque. */
+  .citas { position: absolute; inset: 0 32px 0 52px; pointer-events: none; }
+  .cita { position: absolute; pointer-events: auto; overflow: hidden; padding: 4px 10px; border: 1px solid var(--card); border-radius: 8px; background: linear-gradient(180deg, #f1b53a, var(--gold)); color: #17130a; font-size: 0.75rem; line-height: 1rem; cursor: pointer; }
+  .cita b { font-size: 0.9rem; font-weight: 600; line-height: 1.15rem; }
+  .cita b, .cita span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cita.larga span { white-space: normal; }
+  .cita.corta { white-space: nowrap; text-overflow: ellipsis; }
+  .cita.corta b, .cita.corta span { display: inline; }
+  .cita:focus { outline: 2px solid var(--ink); z-index: 2; left: 0 !important; width: 100% !important; height: auto !important; white-space: normal; }
+  .cita:focus b, .cita:focus span { display: block; white-space: normal; overflow-wrap: anywhere; }
+  .ahora { position: absolute; left: 52px; right: 0; height: 2px; margin-top: -1px; background: var(--rest); pointer-events: none; z-index: 1; }
   section { margin-top: 24px; }
   .btns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
   .main { background: linear-gradient(180deg, #f1b53a, var(--gold)); color: #17130a; }
@@ -83,7 +91,8 @@
 
   <div class="legend">
     <span><i style="background:rgba(255,255,255,0.12)"></i>Libre</span>
-    <span><i style="background:var(--gold)"></i>Ocupado</span>
+    <span><i style="background:var(--busy)"></i>Ocupado</span>
+    <span><i style="background:var(--gold)"></i>Cita</span>
     <span>Toca un bloque para cambiarlo</span>
   </div>
   <div id="cal"></div>
@@ -140,10 +149,30 @@
     render();
   }
 
-  // Cita que empieza en el bloque i: datos completos. Si solo continúa: una línea tenue.
-  function citaHTML(c, i, now) {
-    const starts = Math.floor(mins(c.inicio) / 30) === i, name = esc(c.persona || 'Sin nombre');
-    return `<div class="cita${starts ? '' : ' sigue'}${now ? ' now' : ''}">${starts ? `<b>${name}</b>${esc(c.inicio)}–${esc(c.fin)} · ${esc(c.servicio)} · ${esc(c.empleado)}` : `${name} · hasta ${esc(c.fin)}`}</div>`;
+  const ends = c => mins(c.fin) > mins(c.inicio) ? mins(c.fin) : 1440; // termina después de medianoche
+  const rem = m => `${m / 10}rem`; // 30 minutos = 3rem
+
+  // Cada cita va a su hora exacta y mide lo que dura. Las que coinciden se reparten el ancho.
+  function citasHTML(day, from) {
+    let html = '', group = [], cols = [], until = 0;
+    const flush = () => {
+      for (const { c, col } of group) {
+        const d = ends(c) - mins(c.inicio), w = 100 / cols.length;
+        html += `<div class="cita${d < 30 ? ' corta' : d >= 60 ? ' larga' : ''}" tabindex="0" style="top:${rem(mins(c.inicio) - from * 30)};height:${rem(d)};left:${col * w}%;width:${w}%"><b>${esc(c.persona || 'Sin nombre')}</b> <span>${esc(c.servicio)} · ${esc(c.empleado)} · ${esc(c.inicio)}–${esc(c.fin)}</span></div>`;
+      }
+      group = []; cols = [];
+    };
+    for (const c of [...day].sort((a, b) => mins(a.inicio) - mins(b.inicio))) {
+      const start = mins(c.inicio);
+      if (start >= until) flush();
+      let col = cols.findIndex(end => end <= start);
+      if (col < 0) col = cols.length;
+      cols[col] = ends(c);
+      group.push({ c, col });
+      until = Math.max(until, ends(c));
+    }
+    flush();
+    return html;
   }
 
   function render() {
@@ -152,20 +181,21 @@
     $('tag').classList.toggle('on', off);
     $('addThis').textContent = off ? 'Quitar este día' : 'Agregar este día';
 
-    const now = new Date(), nowIdx = now.getHours() * 2 + (now.getMinutes() >= 30 ? 1 : 0), isToday = ymd(now) === k;
-    const day = citas[k], rows = [];
-    const ends = c => mins(c.fin) > mins(c.inicio) ? mins(c.fin) : 1440; // termina después de medianoche
-    const from = Math.min(START * 2, ...(day || []).map(c => Math.floor(mins(c.inicio) / 30)));
-    const to = Math.max(END * 2, ...(day || []).map(c => Math.ceil(ends(c) / 30)));
-    for (let i = from; day && i < to; i++) {
-      const b = busy.includes(i), now = isToday && i === nowIdx;
-      const here = day.filter(c => mins(c.inicio) < (i + 1) * 30 && ends(c) > i * 30);
-      const cell = here.length ? `<div>${here.map(c => citaHTML(c, i, now)).join('')}</div>`
-        : `<button class="slot${b ? ' busy' : ''}${now ? ' now' : ''}" data-i="${i}" ${off ? 'disabled' : ''} aria-pressed="${b}">${off ? 'Descanso' : b ? 'Ocupado' : 'Libre'}</button>`;
-      rows.push(`<div class="row${i % 2 ? ' half' : ''}${off ? ' off' : ''}"><span class="t">${label(i)}</span>${cell}</div>`);
+    const day = citas[k];
+    if (!day) $('cal').innerHTML = '<p class="empty">Citas sin cargar.</p>';
+    else {
+      const from = Math.min(START * 2, ...day.map(c => Math.floor(mins(c.inicio) / 30)));
+      const to = Math.max(END * 2, ...day.map(c => Math.ceil(ends(c) / 30)));
+      let rows = '';
+      for (let i = from; i < to; i++) {
+        const b = busy.includes(i), text = off ? 'Descanso' : b ? 'Ocupado' : 'Libre';
+        const under = day.some(c => mins(c.inicio) < (i + 1) * 30 && ends(c) > i * 30); // sin texto debajo de una cita
+        rows += `<div class="row${i % 2 ? ' half' : ''}${off ? ' off' : ''}"><span class="t">${label(i)}</span><div class="cell"><button class="slot${b ? ' busy' : ''}" data-i="${i}" ${off ? 'disabled' : ''} aria-pressed="${b}" aria-label="${label(i)} ${text}">${under ? '' : text}</button></div></div>`;
+      }
+      const now = new Date(), m = now.getHours() * 60 + now.getMinutes();
+      const line = ymd(now) === k && m >= from * 30 && m < to * 30 ? `<div class="ahora" style="top:${rem(m - from * 30)}"></div>` : '';
+      $('cal').innerHTML = `<div class="dia">${rows}<div class="row end"><span class="t">${label(to)}</span><div class="cell"></div></div><div class="citas">${citasHTML(day, from)}</div>${line}</div>`;
     }
-    rows.push(day ? `<div class="end">${label(to)}</div>` : '<p class="empty">Citas sin cargar.</p>');
-    $('cal').innerHTML = rows.join('');
 
     const list = [...S.rest].sort();
     $('list').innerHTML = list.map(r => `<li>${fmtShort(parse(r))}<button data-r="${r}" aria-label="Quitar ${r}">×</button></li>`).join('');
