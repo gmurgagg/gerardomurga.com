@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Jost:wght@700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <style>
   :root { --bg: #10294f; --card: #0b1b35; --ink: #f6efe2; --muted: #b9c2d3; --gold: #d99a1f; --line: rgba(255,255,255,0.14); --soft: rgba(255,255,255,0.06); --rest: #f0a585; }
   * { box-sizing: border-box; min-width: 0; }
@@ -34,6 +35,10 @@
   .half .t { opacity: 0.6; }
   .slot { margin: 3px 0; min-height: 38px; text-align: left; padding: 0 12px; background: var(--soft); color: var(--muted); font-weight: 500; border-radius: 10px; }
   .slot.busy { background: linear-gradient(180deg, #f1b53a, var(--gold)); color: #17130a; font-weight: 600; }
+  .cita { margin: 3px 0; min-height: 38px; padding: 7px 12px; border-radius: 10px; background: linear-gradient(180deg, #f1b53a, var(--gold)); color: #17130a; font-size: 0.85rem; overflow-wrap: anywhere; }
+  .cita b { display: block; font-size: 0.95rem; font-weight: 600; }
+  .cita.sigue { background: rgba(217,154,31,0.18); color: #f1b53a; }
+  .cita.now { box-shadow: inset 3px 0 0 var(--rest); }
   .slot.now { box-shadow: inset 3px 0 0 var(--rest); }
   .off .slot { background: repeating-linear-gradient(135deg, var(--soft) 0 8px, transparent 8px 16px); cursor: default; }
   .end { font-size: 0.8rem; color: var(--muted); padding: 4px 0 2px; border-top: 1px solid var(--line); }
@@ -48,12 +53,26 @@
   ul { list-style: none; padding: 0; margin: 14px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
   li { display: flex; align-items: center; gap: 2px; background: rgba(240,165,133,0.16); color: var(--rest); border-radius: 999px; padding-left: 12px; font-size: 0.85rem; font-weight: 600; }
   li button { min-height: 36px; width: 36px; background: none; color: inherit; font-size: 1.1rem; }
+  .msg { color: var(--rest); font-size: 0.9rem; margin: 12px 0; }
+  .msg:empty { display: none; }
+  #login { display: grid; gap: 10px; }
+  #login input { font: inherit; font-size: 16px; width: 100%; min-height: 44px; padding: 0 12px; color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: 12px; }
+  #salir { margin-top: 24px; padding: 0 14px; background: none; color: var(--muted); }
+  [hidden] { display: none !important; }
   .empty { color: var(--muted); font-size: 0.85rem; margin: 12px 0 0; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>Agenda del día</h1>
+  <form id="login" hidden>
+    <input type="email" id="correo" placeholder="Correo" aria-label="Correo" autocomplete="username" required>
+    <input type="password" id="clave" placeholder="Contraseña" aria-label="Contraseña" autocomplete="current-password" required>
+    <button class="main" id="entrar">Entrar</button>
+  </form>
+  <p class="msg" id="msg" role="status"></p>
+
+  <div id="app" hidden>
   <div class="nav">
     <button class="ic" id="prev" aria-label="Día anterior">‹</button>
     <b id="day"></b>
@@ -82,6 +101,8 @@
     <ul id="list"></ul>
     <p class="empty" id="empty">Aún no hay días de descanso.</p>
   </section>
+  <button id="salir">Cerrar sesión</button>
+  </div>
 </div>
 
 <script>
@@ -102,6 +123,29 @@
 
   let cur = new Date(); cur.setHours(0, 0, 0, 0);
 
+  // Citas de WhatsApp. La clave es pública: sin sesión autorizada la base no devuelve nada.
+  const db = window.supabase?.createClient('https://lrntrxitliuqbcdaffdq.supabase.co', 'sb_publishable_DhLZvKY0x6Gjj2NLGDnqSw_U5CWoE-z');
+  let citas = {}, user = null; // citas: día -> lista
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  const mins = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+
+  async function load() {
+    const k = ymd(cur), u = user;
+    if (!u) return;
+    const { data, error } = await db.rpc('owner_agenda', { p_date: k });
+    if (user !== u) return; // la sesión cambió mientras cargaba
+    if (!error) citas[k] = data;
+    if (k !== ymd(cur)) return; // ya se cambió de día
+    $('msg').textContent = !error ? '' : error.code === '42501' ? 'Esta cuenta no tiene acceso a las citas.' : 'No se pudieron actualizar las citas. Revisa tu conexión.';
+    render();
+  }
+
+  // Cita que empieza en el bloque i: datos completos. Si solo continúa: una línea tenue.
+  function citaHTML(c, i, now) {
+    const starts = Math.floor(mins(c.inicio) / 30) === i, name = esc(c.persona || 'Sin nombre');
+    return `<div class="cita${starts ? '' : ' sigue'}${now ? ' now' : ''}">${starts ? `<b>${name}</b>${esc(c.inicio)}–${esc(c.fin)} · ${esc(c.servicio)} · ${esc(c.empleado)}` : `${name} · hasta ${esc(c.fin)}`}</div>`;
+  }
+
   function render() {
     const k = ymd(cur), off = S.rest.includes(k), busy = S.busy[k] || [];
     $('day').textContent = fmtLong(cur);
@@ -109,12 +153,18 @@
     $('addThis').textContent = off ? 'Quitar este día' : 'Agregar este día';
 
     const now = new Date(), nowIdx = now.getHours() * 2 + (now.getMinutes() >= 30 ? 1 : 0), isToday = ymd(now) === k;
-    const rows = [];
-    for (let i = START * 2; i < END * 2; i++) {
-      const b = busy.includes(i);
-      rows.push(`<div class="row${i % 2 ? ' half' : ''}${off ? ' off' : ''}"><span class="t">${label(i)}</span><button class="slot${b ? ' busy' : ''}${isToday && i === nowIdx ? ' now' : ''}" data-i="${i}" ${off ? 'disabled' : ''} aria-pressed="${b}">${off ? 'Descanso' : b ? 'Ocupado' : 'Libre'}</button></div>`);
+    const day = citas[k], rows = [];
+    const ends = c => mins(c.fin) > mins(c.inicio) ? mins(c.fin) : 1440; // termina después de medianoche
+    const from = Math.min(START * 2, ...(day || []).map(c => Math.floor(mins(c.inicio) / 30)));
+    const to = Math.max(END * 2, ...(day || []).map(c => Math.ceil(ends(c) / 30)));
+    for (let i = from; day && i < to; i++) {
+      const b = busy.includes(i), now = isToday && i === nowIdx;
+      const here = day.filter(c => mins(c.inicio) < (i + 1) * 30 && ends(c) > i * 30);
+      const cell = here.length ? `<div>${here.map(c => citaHTML(c, i, now)).join('')}</div>`
+        : `<button class="slot${b ? ' busy' : ''}${now ? ' now' : ''}" data-i="${i}" ${off ? 'disabled' : ''} aria-pressed="${b}">${off ? 'Descanso' : b ? 'Ocupado' : 'Libre'}</button>`;
+      rows.push(`<div class="row${i % 2 ? ' half' : ''}${off ? ' off' : ''}"><span class="t">${label(i)}</span>${cell}</div>`);
     }
-    rows.push(`<div class="end">${label(END * 2)}</div>`);
+    rows.push(day ? `<div class="end">${label(to)}</div>` : '<p class="empty">Citas sin cargar.</p>');
     $('cal').innerHTML = rows.join('');
 
     const list = [...S.rest].sort();
@@ -122,7 +172,8 @@
     $('empty').style.display = list.length ? 'none' : 'block';
   }
 
-  const go = n => { cur.setDate(cur.getDate() + n); render(); };
+  const show = () => { $('msg').textContent = ''; render(); load(); };
+  const go = n => { cur.setDate(cur.getDate() + n); show(); };
   const toggleRest = k => { const p = S.rest.indexOf(k); p < 0 ? S.rest.push(k) : S.rest.splice(p, 1); save(); render(); };
 
   $('cal').addEventListener('click', e => {
@@ -133,13 +184,35 @@
   });
   $('prev').onclick = () => go(-1);
   $('next').onclick = () => go(1);
-  $('hoy').onclick = () => { cur = new Date(); cur.setHours(0, 0, 0, 0); render(); };
+  $('hoy').onclick = () => { cur = new Date(); cur.setHours(0, 0, 0, 0); show(); };
   $('addThis').onclick = () => toggleRest(ymd(cur));
   $('addOther').onclick = () => { $('pick').classList.toggle('on'); $('fecha').value = ymd(cur); $('fecha').focus(); };
   $('ok').onclick = () => { const v = $('fecha').value; if (v && !S.rest.includes(v)) { S.rest.push(v); save(); render(); } $('pick').classList.remove('on'); };
   $('list').addEventListener('click', e => { const b = e.target.closest('button'); if (b) toggleRest(b.dataset.r); });
 
-  render();
+  $('login').onsubmit = async e => {
+    e.preventDefault();
+    $('entrar').disabled = true; $('msg').textContent = '';
+    const { error } = await db.auth.signInWithPassword({ email: $('correo').value.trim(), password: $('clave').value });
+    $('entrar').disabled = false;
+    if (error) $('msg').textContent = error.code === 'invalid_credentials' ? 'Correo o contraseña incorrectos.' : 'No se pudo entrar. Intenta de nuevo.';
+    else $('clave').value = '';
+  };
+  $('salir').onclick = () => db.auth.signOut({ scope: 'local' });
+
+  if (!db) $('msg').textContent = 'No se pudo cargar la agenda. Revisa tu conexión y recarga la página.';
+  else {
+    db.auth.onAuthStateChange((event, session) => {
+      const id = session?.user.id || null, changed = id !== user;
+      user = id;
+      $('login').hidden = !!id; $('app').hidden = !id;
+      if (!changed) return;
+      citas = {};
+      setTimeout(show); // supabase-js no permite consultas dentro de este aviso
+    });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+    setInterval(() => { if (!document.hidden) load(); }, 60000); // citas nuevas cada minuto
+  }
 }
 </script>
 </body>
