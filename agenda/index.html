@@ -123,6 +123,7 @@
       <input type="date" id="fecha" aria-label="Fecha de descanso">
       <button class="main" id="ok">Agregar</button>
     </div>
+    <p class="msg" id="restMsg" role="status"></p>
     <ul id="list"></ul>
     <p class="empty" id="empty">Aún no hay días de descanso.</p>
   </section>
@@ -154,19 +155,97 @@
 
   // Citas de WhatsApp. La clave es pública: sin sesión autorizada la base no devuelve nada.
   const db = window.supabase?.createClient('https://lrntrxitliuqbcdaffdq.supabase.co', 'sb_publishable_DhLZvKY0x6Gjj2NLGDnqSw_U5CWoE-z');
-  let citas = {}, user = null; // citas: día -> lista
+  let citas = {}, bloqueos = {}, user = null; // por día: citas de clientes y bloques ocupados
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   const mins = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
 
-  async function load() {
-    const k = ymd(cur), u = user;
+  const turns = {}; // por día: solo cuenta la consulta más nueva
+  async function load(k = ymd(cur)) {
+    const u = user, t = turns[k] = (turns[k] || 0) + 1;
     if (!u) return;
     const { data, error } = await db.rpc('owner_agenda', { p_date: k });
-    if (user !== u) return; // la sesión cambió mientras cargaba
-    if (!error) citas[k] = data;
+    if (user !== u || turns[k] !== t) return; // cambió la sesión o hay una consulta más nueva
+    if (!error) { citas[k] = data.filter(c => !c.ocupado); bloqueos[k] = data.filter(c => c.ocupado); }
     if (k !== ymd(cur)) return; // ya se cambió de día
     $('msg').textContent = !error ? '' : error.code === '42501' ? 'Esta cuenta no tiene acceso a las citas.' : 'No se pudieron actualizar las citas. Revisa tu conexión.';
     render();
+  }
+
+  // Un bloque ocupado se guarda como cita "Ocupado" para que la IA no agende ahí.
+  const saving = new Map(); // bloques que se están guardando -> cómo van a quedar
+  const touches = (c, i) => mins(c.inicio) < (i + 1) * 30 && ends(c) > i * 30;
+  const isBusy = (k, i) => saving.get(`${k} ${i}`) ?? (bloqueos[k] || []).some(c => touches(c, i));
+  const setBusy = (k, i, on) => db.rpc('owner_set_busy', { p_date: k, p_time: label(i), p_busy: on });
+
+  async function toggleBusy(k, i) {
+    const key = `${k} ${i}`, u = user, on = !isBusy(k, i);
+    if (saving.has(key)) return;
+    saving.set(key, on); render();
+    const { data, error } = await setBusy(k, i, on);
+    if (user !== u) return;
+    saving.delete(key);
+    if (!error) {
+      bloqueos[k] = (bloqueos[k] || []).filter(c => !touches(c, i));
+      if (data) bloqueos[k].push({ inicio: label(i), fin: label(i + 1) });
+    }
+    render();
+    await load(k);
+    if (user !== u) return;
+    if (error) $('msg').textContent = `No se pudo guardar el bloque de las ${label(i)}. Intenta de nuevo.`;
+    else if (on && !data) $('msg').textContent = `A las ${label(i)} ya está todo lleno con citas.`;
+    if (error || on && !data) $('msg').scrollIntoView({ block: 'center' });
+  }
+
+  // Los días de descanso cierran el salón en la base, así la IA no agenda esos días.
+  let rest = [], restTurn = 0, restSaving = false;
+  const setRest = (k, on) => db.rpc('owner_set_rest_day', { p_date: k, p_rest: on });
+
+  async function loadRest() {
+    const u = user, t = ++restTurn;
+    if (!u || restSaving) return;
+    const { data, error } = await db.rpc('owner_rest_days');
+    if (user !== u || restTurn !== t) return; // hay una consulta más nueva
+    if (!error) rest = data;
+    $('restMsg').textContent = error ? 'No se pudieron actualizar los días de descanso.' : '';
+    render();
+  }
+
+  async function changeRest(k, on) {
+    const u = user, before = rest;
+    if (restSaving || rest.includes(k) === on) return;
+    restSaving = true; restTurn++; // descarta una lista que venga en camino
+    rest = on ? [...rest, k] : rest.filter(d => d !== k);
+    $('restMsg').textContent = ''; render();
+    const { error } = await setRest(k, on);
+    if (user !== u) return;
+    restSaving = false;
+    if (!error) return loadRest();
+    rest = before; render();
+    $('restMsg').textContent = `No se pudo guardar el ${fmtShort(parse(k))}. Intenta de nuevo.`;
+  }
+
+  async function moveOldRest() {
+    const u = user, today = ymd(new Date()), old = [...(S.rest || [])];
+    if (!u || !old.length) return;
+    for (const k of old) {
+      if (k >= today && (await setRest(k, true)).error || user !== u) return; // se reintenta al volver a entrar
+      S.rest = S.rest.filter(d => d !== k); save();
+    }
+    loadRest();
+  }
+
+  // Antes los bloques vivían solo en este navegador: los de hoy en adelante se pasan a la base.
+  async function moveOldBusy() {
+    const u = user, today = ymd(new Date()), old = S.busy || {};
+    if (!u || !Object.keys(old).length) return;
+    for (const k of Object.keys(old)) {
+      for (const i of [...old[k]]) {
+        if (k >= today && (await setBusy(k, i, true)).error || user !== u) return; // se reintenta al volver a entrar
+        old[k] = old[k].filter(x => x !== i); save();
+      }
+      delete old[k]; save();
+    }
+    load();
   }
 
   // Chats donde la IA está detenida y contesta una persona.
@@ -226,7 +305,7 @@
   }
 
   function render() {
-    const k = ymd(cur), off = S.rest.includes(k), busy = S.busy[k] || [];
+    const k = ymd(cur), off = rest.includes(k);
     $('day').textContent = fmtLong(cur);
     $('tag').classList.toggle('on', off);
     $('addThis').textContent = off ? 'Quitar este día' : 'Agregar este día';
@@ -238,8 +317,8 @@
       const to = Math.max(END * 2, ...day.map(c => Math.ceil(ends(c) / 30)));
       let rows = '';
       for (let i = from; i < to; i++) {
-        const b = busy.includes(i), text = off ? 'Descanso' : b ? 'Ocupado' : 'Libre';
-        const under = day.some(c => mins(c.inicio) < (i + 1) * 30 && ends(c) > i * 30); // sin texto debajo de una cita
+        const b = isBusy(k, i), text = off ? 'Descanso' : b ? 'Ocupado' : 'Libre';
+        const under = day.some(c => touches(c, i)); // sin texto debajo de una cita
         rows += `<div class="row${i % 2 ? ' half' : ''}${off ? ' off' : ''}"><span class="t">${label(i)}</span><div class="cell"><button class="slot${b ? ' busy' : ''}" data-i="${i}" ${off ? 'disabled' : ''} aria-pressed="${b}" aria-label="${label(i)} ${text}">${under ? '' : text}</button></div></div>`;
       }
       const now = new Date(), m = now.getHours() * 60 + now.getMinutes();
@@ -247,14 +326,14 @@
       $('cal').innerHTML = `<div class="dia">${rows}<div class="row end"><span class="t">${label(to)}</span><div class="cell"></div></div><div class="citas">${citasHTML(day, from)}</div>${line}</div>`;
     }
 
-    const list = [...S.rest].sort();
+    const list = rest.filter(d => d >= ymd(new Date())).sort();
     $('list').innerHTML = list.map(r => `<li>${fmtShort(parse(r))}<button data-r="${r}" aria-label="Quitar ${r}">×</button></li>`).join('');
     $('empty').style.display = list.length ? 'none' : 'block';
   }
 
   const show = () => { $('msg').textContent = ''; render(); load(); };
   const go = n => { cur.setDate(cur.getDate() + n); show(); };
-  const toggleRest = k => { const p = S.rest.indexOf(k); p < 0 ? S.rest.push(k) : S.rest.splice(p, 1); save(); render(); };
+  const toggleRest = k => changeRest(k, !rest.includes(k));
 
   $('chatList').addEventListener('click', e => { const b = e.target.closest('.chat'); if (b) pickChat(b.dataset.id === sel ? null : b.dataset.id); });
   $('reactivar').onclick = async () => {
@@ -275,16 +354,14 @@
   $('cal').addEventListener('click', e => {
     const cita = e.target.closest('.cita[data-chat]'); if (cita) return pickChat(cita.dataset.chat);
     const b = e.target.closest('.slot'); if (!b || b.disabled) return;
-    const k = ymd(cur), i = +b.dataset.i, a = S.busy[k] || (S.busy[k] = []);
-    const p = a.indexOf(i); p < 0 ? a.push(i) : a.splice(p, 1);
-    save(); render();
+    toggleBusy(ymd(cur), +b.dataset.i);
   });
   $('prev').onclick = () => go(-1);
   $('next').onclick = () => go(1);
   $('hoy').onclick = () => { cur = new Date(); cur.setHours(0, 0, 0, 0); show(); };
   $('addThis').onclick = () => toggleRest(ymd(cur));
   $('addOther').onclick = () => { $('pick').classList.toggle('on'); $('fecha').value = ymd(cur); $('fecha').focus(); };
-  $('ok').onclick = () => { const v = $('fecha').value; if (v && !S.rest.includes(v)) { S.rest.push(v); save(); render(); } $('pick').classList.remove('on'); };
+  $('ok').onclick = () => { const v = $('fecha').value; if (v) changeRest(v, true); $('pick').classList.remove('on'); };
   $('list').addEventListener('click', e => { const b = e.target.closest('button'); if (b) toggleRest(b.dataset.r); });
 
   $('login').onsubmit = async e => {
@@ -304,11 +381,11 @@
       user = id;
       $('login').hidden = !!id; $('app').hidden = !id;
       if (!changed) return;
-      citas = {}; chats = []; renderChats(); $('chatMsg').textContent = '';
-      setTimeout(() => { show(); loadChats(); }); // supabase-js no permite consultas dentro de este aviso
+      citas = {}; bloqueos = {}; saving.clear(); rest = []; restSaving = false; $('restMsg').textContent = ''; chats = []; renderChats(); $('chatMsg').textContent = '';
+      setTimeout(() => { show(); loadChats(); loadRest(); moveOldBusy(); moveOldRest(); }); // supabase-js no permite consultas dentro de este aviso
     });
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) { load(); loadChats(); } });
-    setInterval(() => { if (!document.hidden) { load(); loadChats(); } }, 60000); // citas y chats nuevos cada minuto
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { load(); loadChats(); loadRest(); } });
+    setInterval(() => { if (!document.hidden) { load(); loadChats(); loadRest(); } }, 60000); // citas y chats nuevos cada minuto
   }
 }
 </script>
