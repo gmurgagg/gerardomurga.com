@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Jost:wght@700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <style>
-  :root { --bg: #10294f; --card: #0b1b35; --ink: #f6efe2; --muted: #b9c2d3; --gold: #d99a1f; --line: rgba(255,255,255,0.14); --soft: rgba(255,255,255,0.06); --rest: #f0a585; --busy: #4f6d9e; }
+  :root { --bg: #10294f; --card: #0b1b35; --ink: #f6efe2; --muted: #b9c2d3; --gold: #d99a1f; --line: rgba(255,255,255,0.14); --soft: rgba(255,255,255,0.06); --rest: #f0a585; --busy: #4f6d9e; --stop: #ffe9a8; }
   * { box-sizing: border-box; min-width: 0; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1rem/1.5 "Inter", system-ui, sans-serif; overflow-x: clip; }
   .wrap { max-width: 520px; margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) 16px max(32px, env(safe-area-inset-bottom)); }
@@ -61,6 +61,15 @@
   ul { list-style: none; padding: 0; margin: 14px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
   li { display: flex; align-items: center; gap: 2px; background: rgba(240,165,133,0.16); color: var(--rest); border-radius: 999px; padding-left: 12px; font-size: 0.85rem; font-weight: 600; }
   li button { min-height: 36px; width: 36px; background: none; color: inherit; font-size: 1.1rem; }
+  .cita.parada { background: var(--stop); }
+  #chats { margin: 16px 0 0; }
+  .chat { display: block; width: 100%; margin-top: 8px; padding: 8px 12px; text-align: left; background: var(--stop); color: #17130a; overflow-wrap: anywhere; }
+  .chat span { display: block; font-size: 0.8rem; font-weight: 400; }
+  .chat[aria-pressed="true"] { outline: 3px solid var(--ink); outline-offset: 2px; }
+  #barra { position: sticky; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 3; display: flex; align-items: center; gap: 10px; margin-top: 16px; padding: 10px 10px 10px 14px; background: var(--card); border: 1px solid var(--stop); border-radius: 14px; }
+  #elegido { flex: 1; font-weight: 600; overflow-wrap: anywhere; }
+  #reactivar { padding: 0 16px; }
+  #reactivar:disabled { opacity: 0.6; cursor: default; }
   .msg { color: var(--rest); font-size: 0.9rem; margin: 12px 0; }
   .msg:empty { display: none; }
   #login { display: grid; gap: 10px; }
@@ -89,10 +98,17 @@
   </div>
   <div class="tag" id="tag">Día de descanso</div>
 
+  <section id="chats" hidden>
+    <h2>Chats detenidos</h2>
+    <div id="chatList"></div>
+  </section>
+  <p class="msg" id="chatMsg" role="status"></p>
+
   <div class="legend">
     <span><i style="background:rgba(255,255,255,0.12)"></i>Libre</span>
     <span><i style="background:var(--busy)"></i>Ocupado</span>
     <span><i style="background:var(--gold)"></i>Cita</span>
+    <span><i style="background:var(--stop)"></i>Chat detenido</span>
     <span>Toca un bloque para cambiarlo</span>
   </div>
   <div id="cal"></div>
@@ -111,6 +127,10 @@
     <p class="empty" id="empty">Aún no hay días de descanso.</p>
   </section>
   <button id="salir">Cerrar sesión</button>
+  <div id="barra" hidden>
+    <span id="elegido"></span>
+    <button class="main" id="reactivar">Reactivar IA</button>
+  </div>
   </div>
 </div>
 
@@ -149,6 +169,36 @@
     render();
   }
 
+  // Chats donde la IA está detenida y contesta una persona.
+  let chats = [], sel = null, turn = 0, sending = false;
+  const tel = s => String(s ?? '').replace(/\D/g, '').replace(/^521(\d{10})$/, '52$1'); // WhatsApp agrega un 1 a los celulares de México
+  const chatOf = c => tel(c.telefono) && chats.find(x => tel(x.telefono) === tel(c.telefono));
+  const chatName = x => x.persona || x.telefono || 'Sin nombre';
+
+  async function loadChats() {
+    const u = user, t = ++turn;
+    if (!u || sending) return;
+    const { data, error } = await db.functions.invoke('resume-ai/owner', { method: 'GET' });
+    if (user !== u || turn !== t) return; // hay una consulta más nueva
+    if (error) $('chatMsg').textContent = 'No se pudieron actualizar los chats detenidos.';
+    else { chats = data.chats; $('chatMsg').textContent = ''; }
+    renderChats(); render();
+  }
+
+  function renderChats() {
+    const chosen = chats.find(x => x.id === sel);
+    if (!chosen) sel = null;
+    $('chats').hidden = !chats.length;
+    $('chatList').innerHTML = chats.map(x => {
+      const d = new Date(x.desde), time = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      return `<button class="chat" data-id="${esc(x.id)}" aria-pressed="${x.id === sel}">${esc(chatName(x))}<span>${x.persona && x.telefono ? `${esc(x.telefono)} · ` : ''}desde ${ymd(d) === ymd(new Date()) ? 'las' : `el ${fmtShort(d)},`} ${time}</span></button>`;
+    }).join('');
+    $('barra').hidden = !chosen;
+    $('elegido').textContent = chosen ? chatName(chosen) : '';
+  }
+
+  const pickChat = id => { if (sending) return; sel = id; $('chatMsg').textContent = ''; renderChats(); };
+
   const ends = c => mins(c.fin) > mins(c.inicio) ? mins(c.fin) : 1440; // termina después de medianoche
   const rem = m => `${m / 10}rem`; // 30 minutos = 3rem
 
@@ -157,8 +207,8 @@
     let html = '', group = [], cols = [], until = 0;
     const flush = () => {
       for (const { c, col } of group) {
-        const d = ends(c) - mins(c.inicio), w = 100 / cols.length;
-        html += `<div class="cita${d < 30 ? ' corta' : d >= 60 ? ' larga' : ''}" tabindex="0" style="top:${rem(mins(c.inicio) - from * 30)};height:${rem(d)};left:${col * w}%;width:${w}%"><b>${esc(c.persona || 'Sin nombre')}</b> <span>${esc(c.servicio)} · ${esc(c.empleado)} · ${esc(c.inicio)}–${esc(c.fin)}</span></div>`;
+        const d = ends(c) - mins(c.inicio), w = 100 / cols.length, chat = chatOf(c);
+        html += `<div class="cita${d < 30 ? ' corta' : d >= 60 ? ' larga' : ''}${chat ? ' parada' : ''}"${chat ? ` data-chat="${esc(chat.id)}"` : ''} tabindex="0" style="top:${rem(mins(c.inicio) - from * 30)};height:${rem(d)};left:${col * w}%;width:${w}%"><b>${esc(c.persona || 'Sin nombre')}</b> <span>${esc(c.servicio)} · ${esc(c.empleado)} · ${esc(c.inicio)}–${esc(c.fin)}</span></div>`;
       }
       group = []; cols = [];
     };
@@ -206,7 +256,24 @@
   const go = n => { cur.setDate(cur.getDate() + n); show(); };
   const toggleRest = k => { const p = S.rest.indexOf(k); p < 0 ? S.rest.push(k) : S.rest.splice(p, 1); save(); render(); };
 
+  $('chatList').addEventListener('click', e => { const b = e.target.closest('.chat'); if (b) pickChat(b.dataset.id === sel ? null : b.dataset.id); });
+  $('reactivar').onclick = async () => {
+    const x = chats.find(c => c.id === sel), u = user;
+    if (!x || sending) return;
+    sending = true; turn++; // descarta una lista que venga en camino
+    $('reactivar').disabled = true; $('reactivar').textContent = 'Reactivando…';
+    const { error } = await db.functions.invoke('resume-ai/owner', { body: { salon: x.salon, telefono: x.telefono } });
+    sending = false;
+    $('reactivar').disabled = false; $('reactivar').textContent = 'Reactivar IA';
+    if (user !== u) return;
+    if (!error) { chats = chats.filter(c => c !== x); sel = null; }
+    renderChats(); render();
+    $('chatMsg').textContent = error ? `No se pudo reactivar la IA con ${chatName(x)}. Intenta de nuevo.` : `La IA ya contesta el chat de ${chatName(x)}.`;
+    $('chatMsg').scrollIntoView({ block: 'center' });
+  };
+
   $('cal').addEventListener('click', e => {
+    const cita = e.target.closest('.cita[data-chat]'); if (cita) return pickChat(cita.dataset.chat);
     const b = e.target.closest('.slot'); if (!b || b.disabled) return;
     const k = ymd(cur), i = +b.dataset.i, a = S.busy[k] || (S.busy[k] = []);
     const p = a.indexOf(i); p < 0 ? a.push(i) : a.splice(p, 1);
@@ -237,11 +304,11 @@
       user = id;
       $('login').hidden = !!id; $('app').hidden = !id;
       if (!changed) return;
-      citas = {};
-      setTimeout(show); // supabase-js no permite consultas dentro de este aviso
+      citas = {}; chats = []; renderChats(); $('chatMsg').textContent = '';
+      setTimeout(() => { show(); loadChats(); }); // supabase-js no permite consultas dentro de este aviso
     });
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
-    setInterval(() => { if (!document.hidden) load(); }, 60000); // citas nuevas cada minuto
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { load(); loadChats(); } });
+    setInterval(() => { if (!document.hidden) { load(); loadChats(); } }, 60000); // citas y chats nuevos cada minuto
   }
 }
 </script>
