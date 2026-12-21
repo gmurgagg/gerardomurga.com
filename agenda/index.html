@@ -5,32 +5,32 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>Agenda · Gerardo Murga</title>
-<meta name="theme-color" content="#10294f">
+<meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Jost:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,wght@0,500;0,600;1,500&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <style>
-  :root { --bg: #10294f; --card: #0b1b35; --ink: #f6efe2; --muted: #b9c2d3; --gold: #d99a1f; --line: rgba(255,255,255,0.14); --soft: rgba(255,255,255,0.06); --rest: #f0a585; --busy: #4f6d9e; --busy2: #7b5ba6; --stop: #ffe9a8; }
+  :root { --bg: #ffffff; --card: #ffffff; --ink: #111111; --muted: #6b6b6b; --gold: #b79ce0; --lila: #c9b3ec; --line: rgba(0,0,0,0.13); --soft: rgba(0,0,0,0.045); --rest: #7a5aa8; --busy: #111111; --busy2: #7a5aa8; --stop: #ffffff; }
   * { box-sizing: border-box; min-width: 0; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1rem/1.5 "Inter", system-ui, sans-serif; overflow-x: clip; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1rem/1.5 "Jost", "Futura", system-ui, sans-serif; overflow-x: clip; }
   .wrap { max-width: 520px; margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) 16px max(32px, env(safe-area-inset-bottom)); }
-  h1 { margin: 0 0 14px; font: 700 2rem/1.05 "Jost", "Futura", system-ui, sans-serif; }
-  h2 { margin: 0 0 12px; font: 700 1.3rem/1.1 "Jost", "Futura", system-ui, sans-serif; }
-  button { font: 600 0.95rem "Inter", system-ui, sans-serif; min-height: 44px; border: 0; border-radius: 12px; cursor: pointer; color: var(--ink); }
-  button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  h1 { margin: 0 0 18px; font: italic 500 2.4rem/1.05 "Bodoni Moda", "Didot", serif; letter-spacing: -0.01em; }
+  h2 { margin: 0 0 12px; font: 500 1.4rem/1.1 "Bodoni Moda", "Didot", serif; }
+  button { font: 500 0.95rem "Jost", "Futura", system-ui, sans-serif; min-height: 44px; border: 0; border-radius: 4px; cursor: pointer; color: var(--ink); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--rest); outline-offset: 2px; }
   .nav { display: flex; align-items: center; gap: 8px; }
-  .nav b { flex: 1; font-weight: 600; font-size: 1.05rem; }
+  .nav b { flex: 1; font: 500 1.2rem/1.2 "Bodoni Moda", "Didot", serif; }
   .nav b::first-letter { text-transform: uppercase; }
   .ic { width: 44px; background: var(--soft); font-size: 1.3rem; }
   .today { padding: 0 14px; background: var(--soft); }
-  .tag { display: none; margin-top: 10px; width: fit-content; background: var(--rest); color: #2a130a; border-radius: 999px; padding: 3px 12px; font-size: 0.85rem; font-weight: 600; }
+  .tag { display: none; margin-top: 10px; width: fit-content; background: var(--rest); color: #fff; border-radius: 999px; padding: 3px 12px; font-size: 0.85rem; font-weight: 600; }
   .tag.on { display: block; }
   .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.85rem; color: var(--muted); margin: 16px 0 8px; }
   .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
-  #cal { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px 12px; }
+  #cal { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 16px 12px; }
   /* Regla: 3rem = 30 minutos. La hora queda a la altura de su línea. */
   .dia { position: relative; }
   .row { display: grid; grid-template-columns: 64px minmax(0, 1fr); height: 3rem; }
@@ -39,14 +39,14 @@
   .cell { border-top: 1px solid var(--line); padding: 2px 0; }
   .half .cell { border-top-style: dashed; }
   .end { height: 0; }
-  .slot { display: block; width: 100%; height: 100%; min-height: 0; text-align: left; padding: 0 12px; background: var(--soft); color: var(--muted); font-weight: 500; border-radius: 10px; }
-  .slot.busy { background: var(--busy); color: var(--ink); font-weight: 600; }
+  .slot { display: block; width: 100%; height: 100%; min-height: 0; text-align: left; padding: 0 12px; background: var(--soft); color: var(--muted); font-weight: 500; border-radius: 3px; }
+  .slot.busy { background: var(--busy); color: #fff; font-weight: 600; }
   .half .slot.busy { background: var(--busy2); } /* los bloques de :30 alternan color para distinguirlos */
   .off .slot { background: repeating-linear-gradient(135deg, var(--soft) 0 8px, transparent 8px 16px); color: var(--muted); font-weight: 500; cursor: default; }
   /* Citas encima de los bloques; la franja derecha queda libre para tocar el bloque. */
   .citas { position: absolute; inset: 0 32px 0 64px; pointer-events: none; }
-  .cita { position: absolute; pointer-events: auto; overflow: hidden; padding: 4px 10px; border: 1px solid var(--card); border-radius: 8px; background: linear-gradient(180deg, #f1b53a, var(--gold)); color: #17130a; font-size: 0.75rem; line-height: 1rem; cursor: pointer; }
-  .cita b { font-size: 0.9rem; font-weight: 600; line-height: 1.15rem; }
+  .cita { position: absolute; pointer-events: auto; overflow: hidden; padding: 4px 10px; border: 1px solid var(--card); border-radius: 3px; background: var(--lila); color: var(--ink); font-size: 0.75rem; line-height: 1rem; cursor: pointer; }
+  .cita b { font-size: 0.9rem; font-weight: 500; line-height: 1.15rem; }
   .cita b, .cita span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cita.larga span { white-space: normal; }
   .cita.corta { white-space: nowrap; text-overflow: ellipsis; }
@@ -56,36 +56,37 @@
   .ahora { position: absolute; left: 64px; right: 0; height: 2px; margin-top: -1px; background: var(--rest); pointer-events: none; z-index: 1; }
   section { margin-top: 24px; }
   .btns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
-  .main { background: linear-gradient(180deg, #f1b53a, var(--gold)); color: #17130a; }
+  .main { background: var(--ink); color: #fff; }
+  .main, .sec, .today, #nueva, #salir { text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.8rem; }
   .sec { background: var(--soft); border: 1px solid var(--line); }
   .pick { display: none; gap: 10px; margin-top: 12px; }
   .pick.on { display: flex; }
-  .pick input { flex: 1; font: inherit; font-size: 16px; min-height: 44px; padding: 0 12px; color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: 12px; color-scheme: dark; }
+  .pick input { flex: 1; font: inherit; font-size: 16px; min-height: 44px; padding: 0 12px; color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: 4px; color-scheme: light; }
   .pick button { padding: 0 16px; }
   ul { list-style: none; padding: 0; margin: 14px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
-  li { display: flex; align-items: center; gap: 2px; background: rgba(240,165,133,0.16); color: var(--rest); border-radius: 999px; padding-left: 12px; font-size: 0.85rem; font-weight: 600; }
+  li { display: flex; align-items: center; gap: 2px; background: rgba(122,90,168,0.12); color: var(--rest); border-radius: 999px; padding-left: 12px; font-size: 0.85rem; font-weight: 600; }
   li button { min-height: 36px; width: 36px; background: none; color: inherit; font-size: 1.1rem; }
-  .cita.parada { background: var(--stop); }
+  .cita.parada { background: var(--stop); border: 1.5px solid var(--ink); }
   /* Por confirmar: aparta la hora, pero se ve a medias hasta que la dueña decida. */
-  .cita.pendiente { background: rgba(241,181,58,0.2); border: 1.5px dashed var(--gold); color: var(--ink); }
-  .cita.pendiente:focus { background: #463d2c; }
+  .cita.pendiente { background: rgba(183,156,224,0.16); border: 1.5px dashed var(--gold); color: var(--ink); }
+  .cita.pendiente:focus { background: #efe7fa; }
   #chats, #pendientes { margin: 16px 0 0; }
-  .chat { display: block; width: 100%; margin-top: 8px; padding: 8px 12px; text-align: left; background: var(--stop); color: #17130a; overflow-wrap: anywhere; }
+  .chat { display: block; width: 100%; margin-top: 8px; padding: 8px 12px; text-align: left; background: var(--stop); color: var(--ink); border: 1.5px solid var(--ink); overflow-wrap: anywhere; }
   .chat span { display: block; font-size: 0.8rem; font-weight: 400; }
   .chat[aria-pressed="true"] { outline: 3px solid var(--ink); outline-offset: 2px; }
-  .chat.pend { background: rgba(241,181,58,0.2); border: 1.5px dashed var(--gold); color: var(--ink); }
+  .chat.pend { background: rgba(183,156,224,0.16); border: 1.5px dashed var(--gold); color: var(--ink); }
   #nueva { width: 100%; margin-top: 14px; }
-  #cita { margin-top: 14px; padding: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; scroll-margin-top: 12px; }
+  #cita { margin-top: 14px; padding: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 6px; scroll-margin-top: 12px; }
   #cita label { display: block; margin-bottom: 12px; font-size: 0.85rem; color: var(--muted); }
-  #cita input, #cita select { display: block; width: 100%; margin-top: 4px; font: inherit; font-size: 16px; min-height: 44px; padding: 0 12px; color: var(--ink); background-color: #1c2d4a; border: 1px solid var(--line); border-radius: 12px; color-scheme: dark; }
-  #cita select:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  #cita input, #cita select { display: block; width: 100%; margin-top: 4px; font: inherit; font-size: 16px; min-height: 44px; padding: 0 12px; color: var(--ink); background-color: #fff; border: 1px solid var(--line); border-radius: 4px; color-scheme: light; }
+  #cita select:focus-visible { outline: 2px solid var(--rest); outline-offset: 2px; }
   #cita .btns + .btns, #cita .empty { margin: 0 0 12px; }
   #sug { display: grid; gap: 6px; margin: -6px 0 12px; }
   #sug:empty { display: none; }
   #sug button { padding: 6px 12px; text-align: left; background: var(--soft); border: 1px solid var(--line); overflow-wrap: anywhere; }
   #sug span { color: var(--muted); font-weight: 400; font-size: 0.85rem; }
   button:disabled { opacity: 0.6; cursor: default; }
-  .barra { position: sticky; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 3; display: flex; align-items: center; gap: 10px; margin-top: 16px; padding: 10px 10px 10px 14px; background: var(--card); border: 1px solid var(--stop); border-radius: 14px; }
+  .barra { position: sticky; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 3; display: flex; align-items: center; gap: 10px; margin-top: 16px; padding: 10px 10px 10px 14px; background: var(--card); border: 1px solid var(--ink); border-radius: 6px; box-shadow: 0 6px 24px rgba(0,0,0,0.08); }
   .barra { flex-wrap: wrap; }
   .barra > span { flex: 1 1 100%; font-weight: 600; overflow-wrap: anywhere; }
   .barra small { display: block; font-weight: 400; color: var(--muted); }
@@ -94,16 +95,16 @@
   .barra button:disabled { opacity: 0.5; cursor: default; }
   .barra .msg { flex: 1 1 100%; margin: 0; }
   #mover input, #mover select, #mover button { flex: 1 1 42%; }
-  #mover input, #mover select { font: inherit; font-size: 16px; min-height: 44px; padding: 0 10px; color: var(--ink); background: #1a2942; border: 1px solid var(--line); border-radius: 12px; color-scheme: dark; }
+  #mover input, #mover select { font: inherit; font-size: 16px; min-height: 44px; padding: 0 10px; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 4px; color-scheme: light; }
   #mover #moverBorrar { flex: 1 1 100%; background: none; border: 1px solid var(--rest); color: var(--rest); }
   .cita { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
   .cita.origen { opacity: 0.4; }
   .cita.movida { outline: 2px dashed var(--ink); outline-offset: -2px; z-index: 2; }
-  .cita.arrastra { z-index: 3; cursor: grabbing; box-shadow: 0 6px 18px rgba(0,0,0,0.5); }
+  .cita.arrastra { z-index: 3; cursor: grabbing; box-shadow: 0 6px 18px rgba(0,0,0,0.18); }
   .msg { color: var(--rest); font-size: 0.9rem; margin: 12px 0; }
   .msg:empty { display: none; }
   #login { display: grid; gap: 10px; }
-  #login input { font: inherit; font-size: 16px; width: 100%; min-height: 44px; padding: 0 12px; color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: 12px; }
+  #login input { font: inherit; font-size: 16px; width: 100%; min-height: 44px; padding: 0 12px; color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: 4px; }
   #salir { margin-top: 24px; padding: 0 14px; background: none; color: var(--muted); }
   [hidden] { display: none !important; }
   .empty { color: var(--muted); font-size: 0.85rem; margin: 12px 0 0; }
@@ -167,11 +168,11 @@
   <p class="msg" id="chatMsg" role="status"></p>
 
   <div class="legend">
-    <span><i style="background:rgba(255,255,255,0.12)"></i>Libre</span>
+    <span><i style="background:rgba(0,0,0,0.08)"></i>Libre</span>
     <span><i style="background:var(--busy)"></i><i style="background:var(--busy2)"></i>Ocupado</span>
     <span><i style="background:var(--gold)"></i>Cita</span>
-    <span><i style="background:rgba(241,181,58,0.2);border:1px dashed var(--gold)"></i>Por confirmar</span>
-    <span><i style="background:var(--stop)"></i>Chat detenido</span>
+    <span><i style="background:rgba(183,156,224,0.16);border:1px dashed var(--gold)"></i>Por confirmar</span>
+    <span><i style="background:var(--stop);border:1.5px solid var(--ink)"></i>Chat detenido</span>
     <span>Toca un bloque para cambiarlo. Mantén presionada una cita para moverla o cancelarla.</span>
   </div>
   <div id="cal"></div>
