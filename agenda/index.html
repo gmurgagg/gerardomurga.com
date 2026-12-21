@@ -101,6 +101,9 @@
   #mover #moverBorrar { flex: 1 1 100%; background: none; border: 1px solid var(--rest); color: var(--rest); }
   .cita { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
   .cita.origen { opacity: 0.4; }
+  /* Citas que ya pasaron: en gris y tenues, pero cada tipo conserva su tono claro u oscuro. */
+  .cita.pasada { filter: grayscale(1); opacity: 0.4; }
+  .cita.pasada:focus { opacity: 1; }
   .cita.movida { outline: 2px dashed var(--ink); outline-offset: -2px; z-index: 2; }
   .cita.arrastra { z-index: 3; cursor: grabbing; box-shadow: 0 6px 18px rgba(0,0,0,0.18); }
   .msg { color: var(--rest); font-size: 0.9rem; margin: 12px 0; }
@@ -528,12 +531,14 @@
   const rem = m => `${m / 10}rem`; // 30 minutos = 3rem
 
   // Cada cita va a su hora exacta y mide lo que dura. Las que coinciden se reparten el ancho.
-  function citasHTML(day, from) {
+  function citasHTML(day, from, k) {
     let html = '', group = [], cols = [], until = 0;
+    const now = new Date(), today = ymd(now), m = now.getHours() * 60 + now.getMinutes();
+    const past = c => k < today || (k === today && ends(c) <= m); // ya terminó
     const flush = () => {
       for (const { c, col } of group) {
         const d = ends(c) - mins(c.inicio), w = 100 / cols.length, chat = chatOf(c);
-        html += `<div data-id="${esc(c.id)}" class="cita${c.clase ? ` ${c.clase}` : ''}${d < 30 ? ' corta' : d >= 60 ? ' larga' : ''}${c.pendiente ? ' pendiente' : chat ? ' parada' : ''}" data-id="${esc(c.id)}"${chat ? ` data-chat="${esc(chat.id)}"` : ''} tabindex="0" style="top:${rem(mins(c.inicio) - from * 30)};height:${rem(d)};left:${col * w}%;width:${w}%"><b>${esc(c.persona || 'Sin nombre')}</b> <span>${esc(c.servicio)} · ${esc(c.empleado)} · ${esc(ampm(c.inicio))}–${esc(ampm(c.fin))}</span></div>`;
+        html += `<div data-id="${esc(c.id)}" class="cita${c.clase ? ` ${c.clase}` : ''}${d < 30 ? ' corta' : d >= 60 ? ' larga' : ''}${c.pendiente ? ' pendiente' : chat ? ' parada' : ''}${past(c) ? ' pasada' : ''}" data-id="${esc(c.id)}"${chat ? ` data-chat="${esc(chat.id)}"` : ''} tabindex="0" style="top:${rem(mins(c.inicio) - from * 30)};height:${rem(d)};left:${col * w}%;width:${w}%"><b>${esc(c.persona || 'Sin nombre')}</b> <span>${esc(c.servicio)} · ${esc(c.empleado)} · ${esc(ampm(c.inicio))}–${esc(ampm(c.fin))}</span></div>`;
       }
       group = []; cols = [];
     };
@@ -669,7 +674,7 @@
       }
       const now = new Date(), m = now.getHours() * 60 + now.getMinutes();
       const line = ymd(now) === k && m >= from * 30 && m < to * 30 ? `<div class="ahora" style="top:${rem(m - from * 30)}"></div>` : '';
-      $('cal').innerHTML = `<div class="dia" data-from="${from}">${rows}<div class="row end"><span class="t">${ampm(label(to))}</span><div class="cell"></div></div><div class="citas">${citasHTML(day, from)}</div>${line}</div>`;
+      $('cal').innerHTML = `<div class="dia" data-from="${from}">${rows}<div class="row end"><span class="t">${ampm(label(to))}</span><div class="cell"></div></div><div class="citas">${citasHTML(day, from, k)}</div>${line}</div>`;
     }
 
     const list = rest.filter(d => d >= ymd(new Date())).sort();
