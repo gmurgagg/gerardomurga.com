@@ -98,7 +98,8 @@
   .barra .msg { flex: 1 1 100%; margin: 0; }
   #mover input, #mover select, #mover button { flex: 1 1 42%; }
   #mover input, #mover select { font: inherit; font-size: 16px; min-height: 44px; padding: 0 10px; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 4px; color-scheme: light; }
-  #mover #moverBorrar { flex: 1 1 100%; background: none; border: 1px solid var(--rest); color: var(--rest); }
+  #mover #moverNo { flex: 1 1 100%; }
+  #mover #moverBorrar { background: none; border: 1px solid var(--rest); color: var(--rest); }
   .cita { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
   .cita.origen { opacity: 0.4; }
   /* Citas que ya pasaron: en gris y tenues, pero cada tipo conserva su tono claro u oscuro. */
@@ -208,9 +209,9 @@
     <input type="date" id="moverDia" aria-label="Nuevo día">
     <select id="moverHora" aria-label="Nueva hora"></select>
     <p class="msg" id="moverMsg" role="status"></p>
-    <button class="sec" id="moverNo">Cerrar</button>
-    <button class="main" id="moverSi">Guardar</button>
     <button id="moverBorrar">Cancelar cita</button>
+    <button class="main" id="moverSi">Guardar</button>
+    <button class="sec" id="moverNo">Cerrar</button>
   </div>
   <div class="barra" id="barraCita" hidden>
     <span id="citaElegida"></span>
