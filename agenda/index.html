@@ -109,6 +109,7 @@
   .cita.arrastra { z-index: 3; cursor: grabbing; box-shadow: 0 6px 18px rgba(0,0,0,0.18); }
   .msg { color: var(--rest); font-size: 0.9rem; margin: 12px 0; }
   .msg:empty { display: none; }
+  #citaMsg { white-space: pre-line; }
   #login { display: grid; gap: 10px; }
   #login input { font: inherit; font-size: 16px; width: 100%; min-height: 44px; padding: 0 12px; color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: 4px; }
   #salir { margin-top: 24px; padding: 0 14px; background: none; color: var(--muted); }
@@ -428,15 +429,23 @@
     if (!yes && !confirm(`¿Rechazar la cita de ${p.persona || 'este cliente'}? La hora queda libre.`)) return;
     answering = true; pendTurn++; // descarta una lista que venga en camino
     $('confirmar').disabled = $('rechazar').disabled = true;
-    const { data, error } = await db.rpc('owner_answer_appointment', { p_appointment_id: p.id, p_confirm: yes });
+    // Guarda la respuesta y, al confirmar, le manda la confirmación al cliente por WhatsApp.
+    const { data, error } = await db.functions.invoke('confirm-appointment', { body: { appointment_id: p.id, confirm: yes } });
     answering = false;
     $('confirmar').disabled = $('rechazar').disabled = false;
     if (user !== u) return;
     if (!error) pendientes = pendientes.filter(x => x.id !== p.id);
     const chat = !error && chatOf(p);
-    if (chat) pickChat(chat.id); // sigue avisarle y regresar el chat a la IA
+    if (chat) pickChat(chat.id); // sigue regresar el chat a la IA
     renderPend(); renderChats();
-    $('citaMsg').textContent = error ? 'No se pudo guardar. Intenta de nuevo.' : !data ? 'Esa cita ya no estaba por confirmar.' : `Cita ${yes ? 'confirmada' : 'rechazada'}. Avísale a ${p.persona || 'la persona'} por WhatsApp.`;
+    const quien = p.persona || 'la persona';
+    const porque = data?.reason === 'window_closed' ? ' porque pasaron más de 24 horas desde su último mensaje'
+      : data?.reason === 'no_phone' ? ' porque no tiene WhatsApp registrado' : '';
+    $('citaMsg').textContent = error ? 'No se pudo guardar. Intenta de nuevo.'
+      : !data?.answered ? 'Esa cita ya no estaba por confirmar.'
+      : !yes ? `Cita rechazada. Avísale a ${quien} por WhatsApp.`
+      : data.sent ? `Cita confirmada. Le mandamos la confirmación a ${quien} por WhatsApp.`
+      : `Cita confirmada, pero no se le pudo mandar la confirmación a ${quien}${porque}. Mándasela tú por WhatsApp${data.message ? `:\n\n${data.message}` : '.'}`;
     $('citaMsg').scrollIntoView({ block: 'center' });
     load(p.fecha); loadPend();
   }
