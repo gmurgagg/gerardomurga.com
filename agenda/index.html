@@ -109,7 +109,7 @@
   .cita.arrastra { z-index: 3; cursor: grabbing; box-shadow: 0 6px 18px rgba(0,0,0,0.18); }
   .msg { color: var(--rest); font-size: 0.9rem; margin: 12px 0; }
   .msg:empty { display: none; }
-  #citaMsg { white-space: pre-line; }
+  #citaMsg, #moverTexto { white-space: pre-line; }
   #login { display: grid; gap: 10px; }
   #login input { font: inherit; font-size: 16px; width: 100%; min-height: 44px; padding: 0 12px; color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: 4px; }
   #salir { margin-top: 24px; padding: 0 14px; background: none; color: var(--muted); }
@@ -421,6 +421,15 @@
     if (error) setTimeout(() => { if (user === u) delete contactos[t]; }, 60000); // se queda el teléfono y se reintenta en un minuto
   }
 
+  // Qué pasó con el WhatsApp que se le manda al cliente al confirmar, rechazar o cancelar.
+  function aviso(que, persona, d) {
+    const quien = persona || 'la persona';
+    if (d.sent) return `. Le mandamos ${que} a ${quien} por WhatsApp.`;
+    const porque = d.reason === 'window_closed' ? ' porque pasaron más de 24 horas desde su último mensaje'
+      : d.reason === 'no_phone' ? ' porque no tiene WhatsApp registrado' : '';
+    return `, pero no se le pudo mandar ${que} a ${quien}${porque}. Mándale tú este mensaje por WhatsApp${d.message ? `:\n\n${d.message}` : '.'}`;
+  }
+
   const pickPend = p => { if (answering) return; closeMove(); pend = p; $('citaMsg').textContent = ''; renderPend(); renderChats(); };
 
   async function answer(yes) {
@@ -438,14 +447,9 @@
     const chat = !error && chatOf(p);
     if (chat) pickChat(chat.id); // sigue regresar el chat a la IA
     renderPend(); renderChats();
-    const quien = p.persona || 'la persona';
-    const porque = data?.reason === 'window_closed' ? ' porque pasaron más de 24 horas desde su último mensaje'
-      : data?.reason === 'no_phone' ? ' porque no tiene WhatsApp registrado' : '';
     $('citaMsg').textContent = error ? 'No se pudo guardar. Intenta de nuevo.'
       : !data?.answered ? 'Esa cita ya no estaba por confirmar.'
-      : !yes ? `Cita rechazada. Avísale a ${quien} por WhatsApp.`
-      : data.sent ? `Cita confirmada. Le mandamos la confirmación a ${quien} por WhatsApp.`
-      : `Cita confirmada, pero no se le pudo mandar la confirmación a ${quien}${porque}. Mándasela tú por WhatsApp${data.message ? `:\n\n${data.message}` : '.'}`;
+      : `Cita ${yes ? 'confirmada' : 'rechazada'}${aviso(yes ? 'la confirmación' : 'el aviso', p.persona, data)}`;
     $('citaMsg').scrollIntoView({ block: 'center' });
     load(p.fecha); loadPend();
   }
@@ -585,7 +589,7 @@
     renderQuien();
     if (!mv) return;
     const { c, k, day, time, busy, done } = mv, name = c.persona || 'Sin nombre';
-    $('moverTexto').textContent = done === 'cancelada' ? `Cita cancelada: ${name}, ${fmtShort(parse(k))} a las ${ampm(c.inicio)}. Avísale${c.telefono ? ` al ${c.telefono}` : ''}.`
+    $('moverTexto').textContent = done === 'cancelada' ? `Cita cancelada: ${name}, ${fmtShort(parse(k))} a las ${ampm(c.inicio)}${aviso('el aviso', c.persona, mv.aviso)}`
       : done ? `Listo: ${name} quedó el ${fmtShort(parse(day))} a las ${ampm(time)}. Avísale del cambio${c.telefono ? ` al ${c.telefono}` : ''}.`
       : `${name}: ${ampm(c.inicio)}${day === k ? '' : ` del ${fmtShort(parse(k))}`} → ${changed() ? `${ampm(time)}${day === k ? '' : ` del ${fmtShort(parse(day))}`}` : 'elige día y hora'}`;
     $('moverDia').hidden = $('moverHora').hidden = $('moverSi').hidden = $('moverBorrar').hidden = !!done;
@@ -629,7 +633,10 @@
     const it = mv, u = user, { c, k } = it;
     if (!confirm(`¿Cancelar la cita de ${c.persona || 'este cliente'} del ${fmtShort(parse(k))} a las ${ampm(c.inicio)}? La hora queda libre.`)) return;
     it.busy = 'cancelar'; renderMove();
-    const { data, error } = await db.rpc('owner_cancel_appointment', { p_appointment_id: c.id, p_expected: c.empieza });
+    // Cancela y le manda el aviso al cliente por WhatsApp.
+    const { data: r, error } = await db.functions.invoke('confirm-appointment/cancel', { body: { appointment_id: c.id, expected: c.empieza } });
+    const data = r?.answered;
+    it.aviso = r;
     if (user !== u) return;
     if (!error) {
       if (data && citas[k]) citas[k] = citas[k].filter(x => x.id !== c.id);
