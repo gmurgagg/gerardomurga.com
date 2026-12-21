@@ -203,6 +203,11 @@
     <p class="empty" id="empty">Aún no hay días de descanso.</p>
   </section>
   <section>
+    <h2>Anticipo por transferencia</h2>
+    <button class="sec" id="anticipo" style="width:100%" disabled>Un momento…</button>
+    <p class="empty" id="anticipoInfo" role="status"></p>
+  </section>
+  <section>
     <h2>Avisos</h2>
     <button class="sec" id="avisos" style="width:100%" hidden></button>
     <p class="empty" id="avisosInfo" role="status"></p>
@@ -329,6 +334,43 @@
     rest = before; render();
     $('restMsg').textContent = `No se pudo guardar el ${fmtShort(parse(k))}. Intenta de nuevo.`;
   }
+
+  // Anticipo: encendido, la IA pide la transferencia de Tinte y Efectos antes de pasar el chat.
+  let dep = null, depBusy = false;
+
+  function renderDep(note) {
+    const b = $('anticipo');
+    b.disabled = depBusy || !dep;
+    b.textContent = depBusy || !dep ? 'Un momento…' : dep.enabled ? 'Desactivar' : 'Activar';
+    const falta = !dep ? [] : [
+      ...(dep.has_bank_details ? [] : ['los datos de la cuenta']),
+      ...(dep.services_without_deposit.length ? [`el monto del anticipo de ${dep.services_without_deposit.join(' y ')}`] : []),
+    ];
+    $('anticipoInfo').textContent = note || (!dep ? '' :
+      (dep.enabled ? 'Activo: la IA pide el anticipo y una foto del comprobante, y luego te pasa el chat.'
+                   : 'Apagado: la IA te pasa el chat en cuanto aparta Tinte o Efectos.')
+      + (falta.length ? ` Falta ${falta.join(' y ')}; mientras falte, la IA te pasa el chat como si estuviera apagado.` : ''));
+  }
+
+  async function loadDep() {
+    const u = user;
+    if (!u || depBusy) return;
+    const { data, error } = await db.rpc('owner_deposit_settings');
+    if (user !== u || depBusy) return;
+    if (!error) dep = data;
+    renderDep(error && !dep ? 'No se pudo leer esta opción.' : '');
+  }
+
+  $('anticipo').onclick = async () => {
+    if (depBusy || !dep) return;
+    const u = user, on = !dep.enabled;
+    depBusy = true; renderDep();
+    const { error } = await db.rpc('owner_set_deposit_payment', { p_enabled: on });
+    if (user !== u) return;
+    depBusy = false;
+    if (error) return renderDep('No se pudo guardar. Intenta de nuevo.');
+    dep = { ...dep, enabled: on }; renderDep(); loadDep();
+  };
 
   async function moveOldRest() {
     const u = user, today = ymd(new Date()), old = [...(S.rest || [])];
@@ -970,8 +1012,8 @@
       user = id;
       $('login').hidden = !!id; $('app').hidden = !id;
       if (!changed) return;
-      dropDrag(); mv = null; renderMove(); citas = {}; bloqueos = {}; saving.clear(); rest = []; restSaving = false; $('restMsg').textContent = ''; closeForm(); opts = null; contactos = {}; pendientes = []; answering = guardando = false; $('citaMsg').textContent = ''; renderPend(); chats = []; renderChats(); $('chatMsg').textContent = '';
-      setTimeout(() => { show(); loadPend(); loadChats(); loadRest(); moveOldBusy(); moveOldRest(); syncPush(); }); // supabase-js no permite consultas dentro de este aviso
+      dropDrag(); mv = null; renderMove(); citas = {}; bloqueos = {}; saving.clear(); rest = []; restSaving = false; $('restMsg').textContent = ''; dep = null; depBusy = false; renderDep(); closeForm(); opts = null; contactos = {}; pendientes = []; answering = guardando = false; $('citaMsg').textContent = ''; renderPend(); chats = []; renderChats(); $('chatMsg').textContent = '';
+      setTimeout(() => { show(); loadPend(); loadChats(); loadRest(); moveOldBusy(); moveOldRest(); syncPush(); loadDep(); }); // supabase-js no permite consultas dentro de este aviso
     });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { load(); loadPend(); loadChats(); loadRest(); } });
     setInterval(() => { if (!document.hidden) { load(); loadPend(); loadChats(); loadRest(); } }, 60000); // citas y chats nuevos cada minuto
