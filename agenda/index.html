@@ -110,6 +110,10 @@
   .msg { color: var(--rest); font-size: 0.9rem; margin: 12px 0; }
   .msg:empty { display: none; }
   #citaMsg, #moverTexto { white-space: pre-line; }
+  #avisar { max-width: 420px; width: calc(100% - 32px); border: 1px solid var(--line); border-radius: 6px; padding: 20px; color: var(--ink); background: var(--card); }
+  #avisar::backdrop { background: rgba(0,0,0,0.35); }
+  #avisar p { margin: 0 0 16px; line-height: 1.4; white-space: pre-line; }
+  #avisar form { display: grid; gap: 8px; }
   #login { display: grid; gap: 10px; }
   #login input { font: inherit; font-size: 16px; width: 100%; min-height: 44px; padding: 0 12px; color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: 4px; }
   #salir { margin-top: 24px; padding: 0 14px; background: none; color: var(--muted); }
@@ -204,6 +208,14 @@
     <p class="empty" id="avisosInfo" role="status"></p>
   </section>
   <button id="salir">Cerrar sesión</button>
+  <dialog id="avisar">
+    <p id="avisarTexto"></p>
+    <form method="dialog">
+      <button class="main" value="si" id="avisarSi"></button>
+      <button class="sec" value="no" id="avisarNo"></button>
+      <button class="sec" value="" id="avisarCerrar"></button>
+    </form>
+  </dialog>
   <div class="barra" id="mover" hidden>
     <span id="moverTexto"></span>
     <small id="moverQuien"></small>
@@ -421,9 +433,26 @@
     if (error) setTimeout(() => { if (user === u) delete contactos[t]; }, 60000); // se queda el teléfono y se reintenta en un minuto
   }
 
+  // Antes de cancelar o rechazar: avisa que se le mandará un WhatsApp al cliente y deja
+  // elegir. Resuelve true (con aviso), false (sin aviso) o null (no hacer nada).
+  function preguntarAviso(verbo, pregunta, persona, telefono) {
+    const d = $('avisar'), quien = persona || 'este cliente';
+    $('avisarTexto').textContent = `${pregunta} La hora queda libre.\n\n` + (telefono
+      ? `Le mandaremos un WhatsApp a ${quien} avisándole que se ${verbo === 'Cancelar' ? 'canceló' : 'rechazó'}, con una disculpa.`
+      : `${quien} no tiene WhatsApp registrado, así que no se le puede avisar.`);
+    $('avisarSi').hidden = !telefono;
+    $('avisarSi').textContent = `${verbo} y avisarle`;
+    $('avisarNo').textContent = telefono ? `${verbo} sin avisar` : verbo;
+    $('avisarCerrar').textContent = `No ${verbo.toLowerCase()}`;
+    d.returnValue = '';
+    d.showModal();
+    return new Promise(done => d.addEventListener('close', () => done(d.returnValue === 'si' ? true : d.returnValue === 'no' ? false : null), { once: true }));
+  }
+
   // Qué pasó con el WhatsApp que se le manda al cliente al confirmar, rechazar o cancelar.
   function aviso(que, persona, d) {
     const quien = persona || 'la persona';
+    if (d.reason === 'not_requested') return '. No se le mandó aviso.';
     if (d.sent) return `. Le mandamos ${que} a ${quien} por WhatsApp.`;
     const porque = d.reason === 'window_closed' ? ' porque pasaron más de 24 horas desde su último mensaje'
       : d.reason === 'no_phone' ? ' porque no tiene WhatsApp registrado' : '';
@@ -435,11 +464,12 @@
   async function answer(yes) {
     const p = pend, u = user;
     if (!p || answering) return;
-    if (!yes && !confirm(`¿Rechazar la cita de ${p.persona || 'este cliente'}? La hora queda libre.`)) return;
+    const notify = yes || await preguntarAviso('Rechazar', `¿Rechazar la cita de ${p.persona || 'este cliente'}?`, p.persona, p.telefono);
+    if (notify === null || pend !== p || answering) return;
     answering = true; pendTurn++; // descarta una lista que venga en camino
     $('confirmar').disabled = $('rechazar').disabled = true;
     // Guarda la respuesta y, al confirmar, le manda la confirmación al cliente por WhatsApp.
-    const { data, error } = await db.functions.invoke('confirm-appointment', { body: { appointment_id: p.id, confirm: yes } });
+    const { data, error } = await db.functions.invoke('confirm-appointment', { body: { appointment_id: p.id, confirm: yes, notify } });
     answering = false;
     $('confirmar').disabled = $('rechazar').disabled = false;
     if (user !== u) return;
@@ -631,10 +661,11 @@
   async function cancelCita() {
     if (!mv || mv.busy || mv.done) return;
     const it = mv, u = user, { c, k } = it;
-    if (!confirm(`¿Cancelar la cita de ${c.persona || 'este cliente'} del ${fmtShort(parse(k))} a las ${ampm(c.inicio)}? La hora queda libre.`)) return;
+    const notify = await preguntarAviso('Cancelar', `¿Cancelar la cita de ${c.persona || 'este cliente'} del ${fmtShort(parse(k))} a las ${ampm(c.inicio)}?`, c.persona, c.telefono);
+    if (notify === null || mv !== it || it.busy || it.done || user !== u) return;
     it.busy = 'cancelar'; renderMove();
     // Cancela y le manda el aviso al cliente por WhatsApp.
-    const { data: r, error } = await db.functions.invoke('confirm-appointment/cancel', { body: { appointment_id: c.id, expected: c.empieza } });
+    const { data: r, error } = await db.functions.invoke('confirm-appointment/cancel', { body: { appointment_id: c.id, expected: c.empieza, notify } });
     const data = r?.answered;
     it.aviso = r;
     if (user !== u) return;
