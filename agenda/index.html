@@ -13,7 +13,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Jost:wght@700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <style>
-  :root { --bg: #10294f; --card: #0b1b35; --ink: #f6efe2; --muted: #b9c2d3; --gold: #d99a1f; --line: rgba(255,255,255,0.14); --soft: rgba(255,255,255,0.06); --rest: #f0a585; --busy: #4f6d9e; --stop: #ffe9a8; }
+  :root { --bg: #10294f; --card: #0b1b35; --ink: #f6efe2; --muted: #b9c2d3; --gold: #d99a1f; --line: rgba(255,255,255,0.14); --soft: rgba(255,255,255,0.06); --rest: #f0a585; --busy: #4f6d9e; --busy2: #7b5ba6; --stop: #ffe9a8; }
   * { box-sizing: border-box; min-width: 0; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1rem/1.5 "Inter", system-ui, sans-serif; overflow-x: clip; }
   .wrap { max-width: 520px; margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) 16px max(32px, env(safe-area-inset-bottom)); }
@@ -33,7 +33,7 @@
   #cal { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px 12px; }
   /* Regla: 3rem = 30 minutos. La hora queda a la altura de su línea. */
   .dia { position: relative; }
-  .row { display: grid; grid-template-columns: 52px minmax(0, 1fr); height: 3rem; }
+  .row { display: grid; grid-template-columns: 64px minmax(0, 1fr); height: 3rem; }
   .t { font-size: 0.8rem; line-height: 1rem; margin-top: -0.5rem; color: var(--muted); }
   .half .t { opacity: 0.6; }
   .cell { border-top: 1px solid var(--line); padding: 2px 0; }
@@ -41,9 +41,10 @@
   .end { height: 0; }
   .slot { display: block; width: 100%; height: 100%; min-height: 0; text-align: left; padding: 0 12px; background: var(--soft); color: var(--muted); font-weight: 500; border-radius: 10px; }
   .slot.busy { background: var(--busy); color: var(--ink); font-weight: 600; }
+  .half .slot.busy { background: var(--busy2); } /* los bloques de :30 alternan color para distinguirlos */
   .off .slot { background: repeating-linear-gradient(135deg, var(--soft) 0 8px, transparent 8px 16px); color: var(--muted); font-weight: 500; cursor: default; }
   /* Citas encima de los bloques; la franja derecha queda libre para tocar el bloque. */
-  .citas { position: absolute; inset: 0 32px 0 52px; pointer-events: none; }
+  .citas { position: absolute; inset: 0 32px 0 64px; pointer-events: none; }
   .cita { position: absolute; pointer-events: auto; overflow: hidden; padding: 4px 10px; border: 1px solid var(--card); border-radius: 8px; background: linear-gradient(180deg, #f1b53a, var(--gold)); color: #17130a; font-size: 0.75rem; line-height: 1rem; cursor: pointer; }
   .cita b { font-size: 0.9rem; font-weight: 600; line-height: 1.15rem; }
   .cita b, .cita span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -52,7 +53,7 @@
   .cita.corta b, .cita.corta span { display: inline; }
   .cita:focus { outline: 2px solid var(--ink); z-index: 2; left: 0 !important; width: 100% !important; height: auto !important; white-space: normal; }
   .cita:focus b, .cita:focus span { display: block; white-space: normal; overflow-wrap: anywhere; }
-  .ahora { position: absolute; left: 52px; right: 0; height: 2px; margin-top: -1px; background: var(--rest); pointer-events: none; z-index: 1; }
+  .ahora { position: absolute; left: 64px; right: 0; height: 2px; margin-top: -1px; background: var(--rest); pointer-events: none; z-index: 1; }
   section { margin-top: 24px; }
   .btns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
   .main { background: linear-gradient(180deg, #f1b53a, var(--gold)); color: #17130a; }
@@ -167,7 +168,7 @@
 
   <div class="legend">
     <span><i style="background:rgba(255,255,255,0.12)"></i>Libre</span>
-    <span><i style="background:var(--busy)"></i>Ocupado</span>
+    <span><i style="background:var(--busy)"></i><i style="background:var(--busy2)"></i>Ocupado</span>
     <span><i style="background:var(--gold)"></i>Cita</span>
     <span><i style="background:rgba(241,181,58,0.2);border:1px dashed var(--gold)"></i>Por confirmar</span>
     <span><i style="background:var(--stop)"></i>Chat detenido</span>
@@ -232,6 +233,7 @@
   const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
   const label = i => `${pad(Math.floor(i / 2))}:${i % 2 ? '30' : '00'}`; // i = índice de media hora desde 00:00
+  const ampm = t => { const [h, m] = t.split(':').map(Number); return `${h % 12 || 12}:${pad(m)} ${h < 12 ? 'AM' : 'PM'}`; }; // "14:30" → "2:30 PM" (solo para mostrar)
   const fmtLong = d => d.toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' });
   const fmtShort = d => d.toLocaleDateString('es', { weekday: 'short', day: 'numeric', month: 'short' });
 
@@ -275,8 +277,8 @@
     render();
     await load(k);
     if (user !== u) return;
-    if (error) $('msg').textContent = `No se pudo guardar el bloque de las ${label(i)}. Intenta de nuevo.`;
-    else if (on && !data) $('msg').textContent = `A las ${label(i)} ya está todo lleno con citas.`;
+    if (error) $('msg').textContent = `No se pudo guardar el bloque de las ${ampm(label(i))}. Intenta de nuevo.`;
+    else if (on && !data) $('msg').textContent = `A las ${ampm(label(i))} ya está todo lleno con citas.`;
     if (error || on && !data) $('msg').scrollIntoView({ block: 'center' });
   }
 
@@ -353,7 +355,7 @@
     if (!chosen) sel = null;
     $('chats').hidden = !chats.length;
     $('chatList').innerHTML = chats.map(x => {
-      const d = new Date(x.desde), time = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      const d = new Date(x.desde), time = ampm(`${d.getHours()}:${d.getMinutes()}`);
       return `<button class="chat" data-id="${esc(x.id)}" aria-pressed="${x.id === sel}">${esc(chatName(x))}<span>${x.persona && x.telefono ? `${esc(x.telefono)} · ` : ''}desde ${ymd(d) === ymd(new Date()) ? 'las' : `el ${fmtShort(d)},`} ${time}</span></button>`;
     }).join('');
     $('barra').hidden = !chosen || !!pend;
@@ -376,7 +378,7 @@
   function renderPend() {
     pend = pend && pendientes.find(p => p.id === pend.id) || null;
     $('pendientes').hidden = !pendientes.length;
-    $('pendList').innerHTML = pendientes.map(p => `<button class="chat pend" data-id="${esc(p.id)}" aria-pressed="${p.id === pend?.id}">${esc(p.persona || 'Sin nombre')} · ${esc(p.servicio)}<span>${fmtShort(parse(p.fecha))}, ${esc(p.inicio)}–${esc(p.fin)} · ${esc(p.empleado)}${p.telefono ? ` · ${esc(p.telefono)}` : ''}</span></button>`).join('');
+    $('pendList').innerHTML = pendientes.map(p => `<button class="chat pend" data-id="${esc(p.id)}" aria-pressed="${p.id === pend?.id}">${esc(p.persona || 'Sin nombre')} · ${esc(p.servicio)}<span>${fmtShort(parse(p.fecha))}, ${esc(ampm(p.inicio))}–${esc(ampm(p.fin))} · ${esc(p.empleado)}${p.telefono ? ` · ${esc(p.telefono)}` : ''}</span></button>`).join('');
     $('barraCita').hidden = !pend;
     $('citaElegida').innerHTML = pend ? `${esc(pend.persona || 'Sin nombre')}<small>${esc(pend.servicio)} · ${fmtShort(parse(pend.fecha))}, ${esc(pend.inicio)}</small>` : '';
     renderQuien();
@@ -528,7 +530,7 @@
     const flush = () => {
       for (const { c, col } of group) {
         const d = ends(c) - mins(c.inicio), w = 100 / cols.length, chat = chatOf(c);
-        html += `<div data-id="${esc(c.id)}" class="cita${c.clase ? ` ${c.clase}` : ''}${d < 30 ? ' corta' : d >= 60 ? ' larga' : ''}${c.pendiente ? ' pendiente' : chat ? ' parada' : ''}" data-id="${esc(c.id)}"${chat ? ` data-chat="${esc(chat.id)}"` : ''} tabindex="0" style="top:${rem(mins(c.inicio) - from * 30)};height:${rem(d)};left:${col * w}%;width:${w}%"><b>${esc(c.persona || 'Sin nombre')}</b> <span>${esc(c.servicio)} · ${esc(c.empleado)} · ${esc(c.inicio)}–${esc(c.fin)}</span></div>`;
+        html += `<div data-id="${esc(c.id)}" class="cita${c.clase ? ` ${c.clase}` : ''}${d < 30 ? ' corta' : d >= 60 ? ' larga' : ''}${c.pendiente ? ' pendiente' : chat ? ' parada' : ''}" data-id="${esc(c.id)}"${chat ? ` data-chat="${esc(chat.id)}"` : ''} tabindex="0" style="top:${rem(mins(c.inicio) - from * 30)};height:${rem(d)};left:${col * w}%;width:${w}%"><b>${esc(c.persona || 'Sin nombre')}</b> <span>${esc(c.servicio)} · ${esc(c.empleado)} · ${esc(ampm(c.inicio))}–${esc(ampm(c.fin))}</span></div>`;
       }
       group = []; cols = [];
     };
@@ -565,14 +567,14 @@
     renderQuien();
     if (!mv) return;
     const { c, k, day, time, busy, done } = mv, name = c.persona || 'Sin nombre';
-    $('moverTexto').textContent = done === 'cancelada' ? `Cita cancelada: ${name}, ${fmtShort(parse(k))} a las ${c.inicio}. Avísale${c.telefono ? ` al ${c.telefono}` : ''}.`
-      : done ? `Listo: ${name} quedó el ${fmtShort(parse(day))} a las ${time}. Avísale del cambio${c.telefono ? ` al ${c.telefono}` : ''}.`
-      : `${name}: ${c.inicio}${day === k ? '' : ` del ${fmtShort(parse(k))}`} → ${changed() ? `${time}${day === k ? '' : ` del ${fmtShort(parse(day))}`}` : 'elige día y hora'}`;
+    $('moverTexto').textContent = done === 'cancelada' ? `Cita cancelada: ${name}, ${fmtShort(parse(k))} a las ${ampm(c.inicio)}. Avísale${c.telefono ? ` al ${c.telefono}` : ''}.`
+      : done ? `Listo: ${name} quedó el ${fmtShort(parse(day))} a las ${ampm(time)}. Avísale del cambio${c.telefono ? ` al ${c.telefono}` : ''}.`
+      : `${name}: ${ampm(c.inicio)}${day === k ? '' : ` del ${fmtShort(parse(k))}`} → ${changed() ? `${ampm(time)}${day === k ? '' : ` del ${fmtShort(parse(day))}`}` : 'elige día y hora'}`;
     $('moverDia').hidden = $('moverHora').hidden = $('moverSi').hidden = $('moverBorrar').hidden = !!done;
     if (!done) {
       const times = new Set([time, c.inicio]);
       for (let m = 360; m <= 1320; m += 15) if (m + length(c) <= 1440) times.add(clock(m));
-      $('moverHora').innerHTML = [...times].sort().map(t => `<option${t === time ? ' selected' : ''}>${t}</option>`).join('');
+      $('moverHora').innerHTML = [...times].sort().map(t => `<option value="${t}"${t === time ? ' selected' : ''}>${ampm(t)}</option>`).join('');
       $('moverDia').value = day;
     }
     $('moverDia').disabled = $('moverHora').disabled = $('moverNo').disabled = $('moverBorrar').disabled = !!busy;
@@ -607,7 +609,7 @@
   async function cancelCita() {
     if (!mv || mv.busy || mv.done) return;
     const it = mv, u = user, { c, k } = it;
-    if (!confirm(`¿Cancelar la cita de ${c.persona || 'este cliente'} del ${fmtShort(parse(k))} a las ${c.inicio}? La hora queda libre.`)) return;
+    if (!confirm(`¿Cancelar la cita de ${c.persona || 'este cliente'} del ${fmtShort(parse(k))} a las ${ampm(c.inicio)}? La hora queda libre.`)) return;
     it.busy = 'cancelar'; renderMove();
     const { data, error } = await db.rpc('owner_cancel_appointment', { p_appointment_id: c.id, p_expected: c.empieza });
     if (user !== u) return;
@@ -660,11 +662,11 @@
       for (let i = from; i < to; i++) {
         const b = isBusy(k, i), text = off ? 'Descanso' : b ? 'Ocupado' : 'Libre';
         const under = day.some(c => touches(c, i)); // sin texto debajo de una cita
-        rows += `<div class="row${i % 2 ? ' half' : ''}${off ? ' off' : ''}"><span class="t">${label(i)}</span><div class="cell"><button class="slot${b ? ' busy' : ''}" data-i="${i}" ${off ? 'disabled' : ''} aria-pressed="${b}" aria-label="${label(i)} ${text}">${under ? '' : text}</button></div></div>`;
+        rows += `<div class="row${i % 2 ? ' half' : ''}${off ? ' off' : ''}"><span class="t">${ampm(label(i))}</span><div class="cell"><button class="slot${b ? ' busy' : ''}" data-i="${i}" ${off ? 'disabled' : ''} aria-pressed="${b}" aria-label="${ampm(label(i))} ${text}">${under ? '' : text}</button></div></div>`;
       }
       const now = new Date(), m = now.getHours() * 60 + now.getMinutes();
       const line = ymd(now) === k && m >= from * 30 && m < to * 30 ? `<div class="ahora" style="top:${rem(m - from * 30)}"></div>` : '';
-      $('cal').innerHTML = `<div class="dia" data-from="${from}">${rows}<div class="row end"><span class="t">${label(to)}</span><div class="cell"></div></div><div class="citas">${citasHTML(day, from)}</div>${line}</div>`;
+      $('cal').innerHTML = `<div class="dia" data-from="${from}">${rows}<div class="row end"><span class="t">${ampm(label(to))}</span><div class="cell"></div></div><div class="citas">${citasHTML(day, from)}</div>${line}</div>`;
     }
 
     const list = rest.filter(d => d >= ymd(new Date())).sort();
