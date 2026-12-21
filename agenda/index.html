@@ -433,12 +433,12 @@
     if (error) setTimeout(() => { if (user === u) delete contactos[t]; }, 60000); // se queda el teléfono y se reintenta en un minuto
   }
 
-  // Antes de cancelar o rechazar: avisa que se le mandará un WhatsApp al cliente y deja
-  // elegir. Resuelve true (con aviso), false (sin aviso) o null (no hacer nada).
+  // Antes de cancelar, rechazar o mover: avisa que se le mandará un WhatsApp al cliente y
+  // deja elegir. Resuelve true (con aviso), false (sin aviso) o null (no hacer nada).
   function preguntarAviso(verbo, pregunta, persona, telefono) {
-    const d = $('avisar'), quien = persona || 'este cliente';
-    $('avisarTexto').textContent = `${pregunta} La hora queda libre.\n\n` + (telefono
-      ? `Le mandaremos un WhatsApp a ${quien} avisándole que se ${verbo === 'Cancelar' ? 'canceló' : 'rechazó'}, con una disculpa.`
+    const d = $('avisar'), quien = persona || 'este cliente', mover = verbo === 'Guardar';
+    $('avisarTexto').textContent = `${pregunta}${mover ? '' : ' La hora queda libre.'}\n\n` + (telefono
+      ? `Le mandaremos un WhatsApp a ${quien} ${mover ? 'avisándole del nuevo horario.' : `avisándole que se ${verbo === 'Cancelar' ? 'canceló' : 'rechazó'}, con una disculpa.`}`
       : `${quien} no tiene WhatsApp registrado, así que no se le puede avisar.`);
     $('avisarSi').hidden = !telefono;
     $('avisarSi').textContent = `${verbo} y avisarle`;
@@ -620,7 +620,7 @@
     if (!mv) return;
     const { c, k, day, time, busy, done } = mv, name = c.persona || 'Sin nombre';
     $('moverTexto').textContent = done === 'cancelada' ? `Cita cancelada: ${name}, ${fmtShort(parse(k))} a las ${ampm(c.inicio)}${aviso('el aviso', c.persona, mv.aviso)}`
-      : done ? `Listo: ${name} quedó el ${fmtShort(parse(day))} a las ${ampm(time)}. Avísale del cambio${c.telefono ? ` al ${c.telefono}` : ''}.`
+      : done ? `Listo: ${name} quedó el ${fmtShort(parse(day))} a las ${ampm(time)}${aviso('el aviso del cambio', c.persona, mv.aviso)}`
       : `${name}: ${ampm(c.inicio)}${day === k ? '' : ` del ${fmtShort(parse(k))}`} → ${changed() ? `${ampm(time)}${day === k ? '' : ` del ${fmtShort(parse(day))}`}` : 'elige día y hora'}`;
     $('moverDia').hidden = $('moverHora').hidden = $('moverSi').hidden = $('moverBorrar').hidden = !!done;
     if (!done) {
@@ -683,11 +683,16 @@
 
   async function saveMove() {
     if (!changed() || mv.busy || mv.done) return;
-    const it = mv, u = user;
+    const it = mv, u = user, { c, k } = it;
+    const antes = `${k === it.day ? '' : `del ${fmtShort(parse(k))} `}a las ${ampm(c.inicio)}`;
+    const notify = await preguntarAviso('Guardar', `¿Mover la cita de ${c.persona || 'este cliente'} ${antes} al ${fmtShort(parse(it.day))} a las ${ampm(it.time)}?`, c.persona, c.telefono);
+    if (notify === null || mv !== it || it.busy || it.done || !changed() || user !== u) return;
     it.busy = 'mover'; renderMove();
-    const { data, error } = await db.rpc('owner_move_appointment', { p_appointment_id: it.c.id, p_expected: it.c.empieza, p_date: it.day, p_time: it.time });
+    // Mueve la cita y le manda el nuevo horario al cliente por WhatsApp.
+    const { data: r, error } = await db.functions.invoke('confirm-appointment/move', { body: { appointment_id: c.id, expected: c.empieza, date: it.day, time: it.time, notify } });
     if (user !== u) return;
-    const why = error ? 'otro' : data.error;
+    it.aviso = r;
+    const why = error || !r ? 'otro' : r.answered ? null : r.error || 'cambio';
     if (!why || why === 'cambio') await Promise.all([...new Set([it.k, it.day])].map(d => load(d)));
     if (user !== u) return;
     it.busy = false; loadPend();
