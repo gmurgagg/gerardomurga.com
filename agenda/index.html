@@ -13,7 +13,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,wght@0,500;0,600;1,500&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <style>
-  :root { --bg: #ffffff; --card: #ffffff; --ink: #111111; --muted: #6b6b6b; --gold: #b79ce0; --lila: #c9b3ec; --line: rgba(0,0,0,0.13); --soft: rgba(0,0,0,0.045); --rest: #7a5aa8; --busy: #111111; --busy2: #6b1f3a; --stop: #ffffff; }
+  :root { --bg: #ffffff; --card: #ffffff; --ink: #111111; --muted: #6b6b6b; --gold: #b79ce0; --lila: #c9b3ec; --line: rgba(0,0,0,0.13); --soft: rgba(0,0,0,0.045); --rest: #7a5aa8; --busy: #111111; --busy2: #6b1f3a; --stop: #ecdcb9; }
   * { box-sizing: border-box; min-width: 0; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1rem/1.5 "Jost", "Futura", system-ui, sans-serif; overflow-x: clip; }
   .wrap { max-width: 520px; margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) 16px max(32px, env(safe-area-inset-bottom)); }
@@ -66,12 +66,14 @@
   ul { list-style: none; padding: 0; margin: 14px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
   li { display: flex; align-items: center; gap: 2px; background: rgba(122,90,168,0.12); color: var(--rest); border-radius: 999px; padding-left: 12px; font-size: 0.85rem; font-weight: 600; }
   li button { min-height: 36px; width: 36px; background: none; color: inherit; font-size: 1.1rem; }
-  .cita.parada { background: var(--stop); border: 1.5px solid var(--ink); }
+  .cita.parada { background: var(--stop); border: 1px solid var(--ink); border-left: 5px solid var(--ink); }
   /* Por confirmar: aparta la hora, pero se ve a medias hasta que la dueña decida. */
   .cita.pendiente { background: rgba(183,156,224,0.16); border: 1.5px dashed var(--gold); color: var(--ink); }
   .cita.pendiente:focus { background: #efe7fa; }
   #chats, #pendientes { margin: 16px 0 0; }
-  .chat { display: block; width: 100%; margin-top: 8px; padding: 8px 12px; text-align: left; background: var(--stop); color: var(--ink); border: 1.5px solid var(--ink); overflow-wrap: anywhere; }
+  .chat { display: block; width: 100%; margin-top: 8px; padding: 8px 12px; text-align: left; background: var(--stop); color: var(--ink); border: 1px solid var(--ink); border-left: 5px solid var(--ink); overflow-wrap: anywhere; }
+  /* Chat detenido: etiqueta para que se vea que hay que reactivar la IA. */
+  .chat:not(.pend)::before { content: "IA pausada"; display: block; margin-bottom: 2px; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
   .chat span { display: block; font-size: 0.8rem; font-weight: 400; }
   .chat[aria-pressed="true"] { outline: 3px solid var(--ink); outline-offset: 2px; }
   .chat.pend { background: rgba(183,156,224,0.16); border: 1.5px dashed var(--gold); color: var(--ink); }
@@ -172,7 +174,7 @@
     <span><i style="background:var(--busy)"></i><i style="background:var(--busy2)"></i>Ocupado</span>
     <span><i style="background:var(--gold)"></i>Cita</span>
     <span><i style="background:rgba(183,156,224,0.16);border:1px dashed var(--gold)"></i>Por confirmar</span>
-    <span><i style="background:var(--stop);border:1.5px solid var(--ink)"></i>Chat detenido</span>
+    <span><i style="background:var(--stop);border:1px solid var(--ink);border-left-width:4px"></i>Chat detenido</span>
     <span>Toca un bloque para cambiarlo. Mantén presionada una cita para moverla o cancelarla.</span>
   </div>
   <div id="cal"></div>
