@@ -51,7 +51,7 @@
   .cita.larga span { white-space: normal; }
   .cita.corta { white-space: nowrap; text-overflow: ellipsis; }
   .cita.corta b, .cita.corta span { display: inline; }
-  .cita:focus { outline: 2px solid var(--ink); z-index: 2; left: 0 !important; width: 100% !important; height: auto !important; white-space: normal; }
+  .cita:focus { outline: 2px solid var(--ink); z-index: 2; left: 0 !important; width: 100% !important; height: auto !important; min-height: var(--h); white-space: normal; } /* crece si el texto no cabe, pero nunca queda más corta que la cita */
   .cita:focus b, .cita:focus span { display: block; white-space: normal; overflow-wrap: anywhere; }
   .ahora { position: absolute; left: 64px; right: 0; height: 2px; margin-top: -1px; background: var(--rest); pointer-events: none; z-index: 1; }
   section { margin-top: 24px; }
@@ -539,7 +539,7 @@
     const flush = () => {
       for (const { c, col } of group) {
         const d = ends(c) - mins(c.inicio), w = 100 / cols.length, chat = chatOf(c);
-        html += `<div data-id="${esc(c.id)}" class="cita${c.clase ? ` ${c.clase}` : ''}${d < 30 ? ' corta' : d >= 60 ? ' larga' : ''}${c.pendiente ? ' pendiente' : chat ? ' parada' : ''}${past(c) ? ' pasada' : ''}" data-id="${esc(c.id)}"${chat ? ` data-chat="${esc(chat.id)}"` : ''} tabindex="0" style="top:${rem(mins(c.inicio) - from * 30)};height:${rem(d)};left:${col * w}%;width:${w}%"><b>${esc(c.persona || 'Sin nombre')}</b> <span>${esc(c.servicio)} · ${esc(c.empleado)} · ${esc(ampm(c.inicio))}–${esc(ampm(c.fin))}</span></div>`;
+        html += `<div data-id="${esc(c.id)}" class="cita${c.clase ? ` ${c.clase}` : ''}${d < 30 ? ' corta' : d >= 60 ? ' larga' : ''}${c.pendiente ? ' pendiente' : chat ? ' parada' : ''}${past(c) ? ' pasada' : ''}" data-id="${esc(c.id)}"${chat ? ` data-chat="${esc(chat.id)}"` : ''} tabindex="0" style="top:${rem(mins(c.inicio) - from * 30)};height:${rem(d)};--h:${rem(d)};left:${col * w}%;width:${w}%"><b>${esc(c.persona || 'Sin nombre')}</b> <span>${esc(c.servicio)} · ${esc(c.empleado)} · ${esc(ampm(c.inicio))}–${esc(ampm(c.fin))}</span></div>`;
       }
       group = []; cols = [];
     };
@@ -792,6 +792,12 @@
 
   $('moverDia').onchange = () => { if (!$('moverDia').value) return renderMove(); mv.day = $('moverDia').value; cur = parse(mv.day); renderMove(); show(); };
   $('moverHora').onchange = () => { mv.time = $('moverHora').value; renderMove(); render(); };
+  // Tocar fuera (no en un botón, campo, cita o barra) suelta el chat detenido o la cita por confirmar elegidos.
+  document.addEventListener('click', e => {
+    if (e.target.closest('button, a, input, select, textarea, label, .cita, .barra')) return;
+    if (sel && !sending) pickChat(null);
+    if (pend && !answering) pickPend(null);
+  });
   $('moverNo').onclick = closeMove;
   $('moverSi').onclick = saveMove;
   $('moverBorrar').onclick = cancelCita;
