@@ -475,17 +475,17 @@
     if (error) setTimeout(() => { if (user === u) delete contactos[t]; }, 60000); // se queda el teléfono y se reintenta en un minuto
   }
 
-  // Antes de cancelar, rechazar o mover: avisa que se le mandará un WhatsApp al cliente y
+  // Antes de confirmar, cancelar, rechazar o mover: avisa que se le mandará un WhatsApp al cliente y
   // deja elegir. Resuelve true (con aviso), false (sin aviso) o null (no hacer nada).
   function preguntarAviso(verbo, pregunta, persona, telefono) {
-    const d = $('avisar'), quien = persona || 'este cliente', mover = verbo === 'Guardar';
-    $('avisarTexto').textContent = `${pregunta}${mover ? '' : ' La hora queda libre.'}\n\n` + (telefono
-      ? `Le mandaremos un WhatsApp a ${quien} ${mover ? 'avisándole del nuevo horario.' : `avisándole que se ${verbo === 'Cancelar' ? 'canceló' : 'rechazó'}, con una disculpa.`}`
+    const d = $('avisar'), quien = persona || 'este cliente', mover = verbo === 'Guardar', confirma = verbo === 'Confirmar';
+    $('avisarTexto').textContent = `${pregunta}${mover || confirma ? '' : ' La hora queda libre.'}\n\n` + (telefono
+      ? `Le mandaremos un WhatsApp a ${quien} ${mover ? 'avisándole del nuevo horario.' : confirma ? 'con la confirmación de su cita.' : `avisándole que se ${verbo === 'Cancelar' ? 'canceló' : 'rechazó'}, con una disculpa.`}`
       : `${quien} no tiene WhatsApp registrado, así que no se le puede avisar.`);
     $('avisarSi').hidden = !telefono;
     $('avisarSi').textContent = `${verbo} y avisarle`;
     $('avisarNo').textContent = telefono ? `${verbo} sin avisar` : verbo;
-    $('avisarCerrar').textContent = `No ${verbo.toLowerCase()}`;
+    $('avisarCerrar').textContent = confirma ? 'Todavía no' : `No ${verbo.toLowerCase()}`; // "No confirmar" parecería rechazarla
     d.returnValue = '';
     d.showModal();
     return new Promise(done => d.addEventListener('close', () => done(d.returnValue === 'si' ? true : d.returnValue === 'no' ? false : null), { once: true }));
@@ -506,11 +506,12 @@
   async function answer(yes) {
     const p = pend, u = user;
     if (!p || answering) return;
-    const notify = yes || await preguntarAviso('Rechazar', `¿Rechazar la cita de ${p.persona || 'este cliente'}?`, p.persona, p.telefono);
-    if (notify === null || pend !== p || answering) return;
+    const verbo = yes ? 'Confirmar' : 'Rechazar';
+    const notify = await preguntarAviso(verbo, `¿${verbo} la cita de ${p.persona || 'este cliente'} del ${fmtShort(parse(p.fecha))} a las ${ampm(p.inicio)}?`, p.persona, p.telefono);
+    if (notify === null || pend?.id !== p.id || answering) return; // por id: la lista se pudo recargar con el diálogo abierto
     answering = true; pendTurn++; // descarta una lista que venga en camino
     $('confirmar').disabled = $('rechazar').disabled = true;
-    // Guarda la respuesta y, al confirmar, le manda la confirmación al cliente por WhatsApp.
+    // Guarda la respuesta y, si ella lo eligió, le avisa al cliente por WhatsApp.
     const { data, error } = await db.functions.invoke('confirm-appointment', { body: { appointment_id: p.id, confirm: yes, notify } });
     answering = false;
     $('confirmar').disabled = $('rechazar').disabled = false;
