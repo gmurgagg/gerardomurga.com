@@ -348,8 +348,8 @@
     ];
     $('anticipoInfo').textContent = note || (!dep ? '' :
       (dep.enabled ? 'Activo: la IA pide el anticipo y una foto del comprobante, y luego te pasa el chat.'
-                   : 'Apagado: la IA te pasa el chat en cuanto aparta Tinte o Efectos.')
-      + (falta.length ? ` Falta ${falta.join(' y ')}; mientras falte, la IA te pasa el chat como si estuviera apagado.` : ''));
+                   : 'Apagado: la IA agenda Tinte y Efectos directamente, sin anticipo y sin pasarte el chat.')
+      + (falta.length ? ` Falta ${falta.join(' y ')}; mientras falte, con esta opción activa la IA aparta la cita y te pasa el chat sin pedir el anticipo.` : ''));
   }
 
   async function loadDep() {
