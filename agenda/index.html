@@ -18,6 +18,16 @@
   body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1rem/1.5 "Jost", "Futura", system-ui, sans-serif; overflow-x: clip; }
   .wrap { max-width: 520px; margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) 16px max(32px, env(safe-area-inset-bottom)); }
   h1 { margin: 0 0 18px; font: italic 500 2.4rem/1.05 "Bodoni Moda", "Didot", serif; letter-spacing: -0.01em; }
+  .cabeza { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .cabeza h1 { font-size: clamp(1.7rem, 8.4vw, 2.4rem); line-height: 44px; }
+  .cabeza button { flex: none; padding: 0 14px; }
+  #volver { display: block; margin: 0 0 14px; padding: 0 14px; }
+  .intro { margin: 0; color: var(--muted); }
+  #sinIA { display: grid; gap: 8px; }
+  .sinia { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; }
+  .sinia div { flex: 1; overflow-wrap: anywhere; font-weight: 500; }
+  .sinia span { display: block; font-size: 0.85rem; font-weight: 400; color: var(--muted); }
+  .sinia button { flex: none; padding: 0 12px; }
   h2 { margin: 0 0 12px; font: 500 1.4rem/1.1 "Bodoni Moda", "Didot", serif; }
   button { font: 500 0.95rem "Jost", "Futura", system-ui, sans-serif; min-height: 44px; border: 0; border-radius: 4px; cursor: pointer; color: var(--ink); }
   button:focus-visible, input:focus-visible { outline: 2px solid var(--rest); outline-offset: 2px; }
@@ -57,7 +67,7 @@
   section { margin-top: 24px; }
   .btns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
   .main { background: var(--ink); color: #fff; }
-  .main, .sec, .today, #nueva, #salir { text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.8rem; }
+  .main, .sec, .today, #nueva, #salir, #volver { text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.8rem; }
   .sec { background: var(--soft); border: 1px solid var(--line); }
   .pick { display: none; gap: 10px; margin-top: 12px; }
   .pick.on { display: flex; }
@@ -125,7 +135,11 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>Agenda del día</h1>
+  <button class="sec" id="volver" hidden>‹ Agenda</button>
+  <div class="cabeza">
+    <h1 id="titulo">Agenda del día</h1>
+    <button class="sec" id="ajustes" hidden>Ajustes</button>
+  </div>
   <form id="login" hidden>
     <input type="email" id="correo" placeholder="Correo" aria-label="Correo" autocomplete="username" required>
     <input type="password" id="clave" placeholder="Contraseña" aria-label="Contraseña" autocomplete="current-password" required>
@@ -134,6 +148,7 @@
   <p class="msg" id="msg" role="status"></p>
 
   <div id="app" hidden>
+  <div id="vistaAgenda">
   <div class="nav">
     <button class="ic" id="prev" aria-label="Día anterior">‹</button>
     <b id="day"></b>
@@ -178,18 +193,6 @@
     <h2>Chats detenidos</h2>
     <div id="chatList"></div>
   </section>
-  <button class="sec" id="parar">Detener IA en un chat</button>
-  <form id="paro" hidden>
-    <label>Busca por nombre o teléfono<input type="search" id="pBuscar" autocomplete="off"></label>
-    <div id="pSug"></div>
-    <p class="empty" id="pInfo" role="status"></p>
-    <label>¿Cuántas horas?<input type="number" id="pHoras" min="1" max="720" step="1" inputmode="numeric" required></label>
-    <label class="fila"><input type="checkbox" id="pSiempre">Sin límite, hasta que yo la reactive</label>
-    <div class="btns">
-      <button class="sec" type="button" id="pCerrar">Cerrar</button>
-      <button class="main" id="pDetener" disabled>Detener IA</button>
-    </div>
-  </form>
   <p class="msg" id="chatMsg" role="status"></p>
 
   <div class="legend">
@@ -215,11 +218,6 @@
     <p class="msg" id="restMsg" role="status"></p>
     <ul id="list"></ul>
     <p class="empty" id="empty">Aún no hay días de descanso.</p>
-  </section>
-  <section>
-    <h2>Anticipo por transferencia</h2>
-    <button class="sec" id="anticipo" style="width:100%" disabled>Un momento…</button>
-    <p class="empty" id="anticipoInfo" role="status"></p>
   </section>
   <section>
     <h2>Avisos</h2>
@@ -255,6 +253,38 @@
     <span id="elegido"></span>
     <button class="sec" id="citaChat">Nueva cita</button>
     <button class="main" id="reactivar">Reactivar IA</button>
+  </div>
+  </div>
+
+  <div id="vistaAjustes" hidden>
+    <p class="intro">Aquí puedes personalizar tu agente de IA para que se ajuste a las necesidades de tu negocio.</p>
+    <section>
+      <h2>Detener la IA en un chat</h2>
+      <p class="intro">La IA deja de contestarle a la persona que elijas, por unas horas o hasta que tú la reactives.</p>
+      <button class="main" id="parar">Detener IA en un chat</button>
+      <form id="paro" hidden>
+        <label>Busca por nombre o teléfono<input type="search" id="pBuscar" autocomplete="off"></label>
+        <div id="pSug"></div>
+        <p class="empty" id="pInfo" role="status"></p>
+        <label>¿Cuántas horas?<input type="number" id="pHoras" min="1" max="720" step="1" inputmode="numeric" required></label>
+        <label class="fila"><input type="checkbox" id="pSiempre">Sin límite, hasta que yo la reactive</label>
+        <div class="btns">
+          <button class="sec" type="button" id="pCerrar">Cerrar</button>
+          <button class="main" id="pDetener" disabled>Detener IA</button>
+        </div>
+      </form>
+      <p class="msg" id="paroMsg" role="status"></p>
+    </section>
+    <section>
+      <h2>Chats sin IA</h2>
+      <div id="sinIA"></div>
+      <p class="empty" id="sinIAInfo" role="status"></p>
+    </section>
+    <section>
+      <h2>Anticipo por transferencia</h2>
+      <button class="sec" id="anticipo" style="width:100%" disabled>Un momento…</button>
+      <p class="empty" id="anticipoInfo" role="status"></p>
+    </section>
   </div>
   </div>
 </div>
@@ -410,8 +440,9 @@
     load();
   }
 
-  // Chats donde la IA está detenida y contesta una persona.
-  let chats = [], sel = null, turn = 0, sending = false;
+  // chats: los que la IA le pasó a una persona y hay que atender. paros: los que la dueña
+  // detuvo desde Ajustes; no salen en la agenda. parosOk: null mientras cargan.
+  let chats = [], paros = [], parosOk = null, sel = null, turn = 0, sending = false;
   const tel = s => String(s ?? '').replace(/\D/g, '').replace(/^521(\d{10})$/, '52$1'); // WhatsApp agrega un 1 a los celulares de México
   const chatOf = c => tel(c.telefono) && chats.find(x => tel(x.telefono) === tel(c.telefono));
   const chatName = x => x.persona || x.telefono || 'Sin nombre';
@@ -422,15 +453,16 @@
     const { data, error } = await db.functions.invoke('resume-ai/owner', { method: 'GET' });
     if (user !== u || turn !== t) return; // hay una consulta más nueva
     if (error) $('chatMsg').textContent = 'No se pudieron actualizar los chats detenidos.';
-    else { chats = data.chats; $('chatMsg').textContent = ''; }
-    renderChats(); render();
+    else { chats = data.chats.filter(x => !x.manual); paros = data.chats.filter(x => x.manual); $('chatMsg').textContent = ''; }
+    parosOk = !error;
+    renderChats(); renderParos(); render();
   }
 
   // Cuánto falta para que la IA vuelva sola a un chat que la dueña detuvo.
   function falta(hasta) {
-    if (!hasta) return 'sin límite, hasta que la reactives';
+    if (!hasta) return 'Sin límite, hasta que la reactives';
     const m = Math.max(1, Math.ceil((new Date(hasta) - Date.now()) / 60000)), h = Math.floor(m / 60);
-    return `la IA vuelve en ${h ? `${h} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`}`;
+    return `La IA vuelve en ${h ? `${h} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`}`;
   }
 
   function renderChats() {
@@ -439,10 +471,15 @@
     $('chats').hidden = !chats.length;
     $('chatList').innerHTML = chats.map(x => {
       const d = new Date(x.desde), time = ampm(`${d.getHours()}:${d.getMinutes()}`);
-      return `<button class="chat" data-id="${esc(x.id)}" aria-pressed="${x.id === sel}">${esc(chatName(x))}<span>${x.persona && x.telefono ? `${esc(x.telefono)} · ` : ''}${x.manual ? falta(x.hasta) : `desde ${ymd(d) === ymd(new Date()) ? 'las' : `el ${fmtShort(d)},`} ${time}`}</span></button>`;
+      return `<button class="chat" data-id="${esc(x.id)}" aria-pressed="${x.id === sel}">${esc(chatName(x))}<span>${x.persona && x.telefono ? `${esc(x.telefono)} · ` : ''}desde ${ymd(d) === ymd(new Date()) ? 'las' : `el ${fmtShort(d)},`} ${time}</span></button>`;
     }).join('');
     $('barra').hidden = !chosen || !!pend;
     $('elegido').textContent = chosen ? chatName(chosen) : '';
+  }
+
+  function renderParos() {
+    $('sinIA').innerHTML = paros.map(x => `<div class="sinia"><div>${esc(chatName(x))}${x.persona ? `<span>${esc(x.telefono)}</span>` : ''}<span>${falta(x.hasta)}</span></div><button class="sec" data-id="${esc(x.id)}" aria-label="Reactivar IA con ${esc(chatName(x))}"${sending ? ' disabled' : ''}>${sending === x.id ? 'Reactivando…' : 'Reactivar IA'}</button></div>`).join('');
+    $('sinIAInfo').textContent = parosOk === null ? 'Cargando…' : !parosOk ? 'No se pudo actualizar esta lista.' : paros.length ? '' : 'No has detenido la IA en ningún chat.';
   }
 
   const pickChat = id => { if (sending) return; closeMove(); sel = id; pend = null; renderPend(); $('chatMsg').textContent = ''; renderChats(); };
@@ -455,7 +492,7 @@
     const u = user, t = ++paroTurn;
     $('paro').reset(); $('pHoras').value = 12;
     contactosIA = elegido = null;
-    $('paro').hidden = false; $('parar').hidden = true; $('chatMsg').textContent = '';
+    $('paro').hidden = false; $('parar').hidden = true; $('paroMsg').textContent = '';
     renderParo('Cargando tus contactos…');
     $('pBuscar').focus();
     const { data, error } = await db.functions.invoke('resume-ai/owner/phones', { method: 'GET' });
@@ -470,7 +507,7 @@
     const q = plain($('pBuscar').value), digits = tel(q), porTel = digits && !/[a-z]/.test(q);
     const found = elegido || !q || !contactosIA ? [] : contactosIA.filter(c =>
       porTel ? c.telefono.includes(digits) : plain(`${c.persona || ''} ${c.whatsapp || ''}`).includes(q));
-    $('pSug').innerHTML = found.slice(0, 6).map(c => `<button type="button" data-s="${esc(c.salon)}" data-t="${esc(c.telefono)}">${esc(nombreDe(c))} <span>${esc(c.telefono)}${c.persona && c.whatsapp && c.whatsapp !== c.persona ? ` · WhatsApp: ${esc(c.whatsapp)}` : ''}${chatOf(c) ? ' · IA pausada' : ''}</span></button>`).join('');
+    $('pSug').innerHTML = found.slice(0, 6).map(c => `<button type="button" data-s="${esc(c.salon)}" data-t="${esc(c.telefono)}">${esc(nombreDe(c))} <span>${esc(c.telefono)}${c.persona && c.whatsapp && c.whatsapp !== c.persona ? ` · WhatsApp: ${esc(c.whatsapp)}` : ''}${paros.some(x => tel(x.telefono) === tel(c.telefono)) ? ' · ya sin IA' : ''}</span></button>`).join('');
     $('pInfo').textContent = note || (elegido ? `Elegiste a ${nombreDe(elegido)}${nombreDe(elegido) === elegido.telefono ? '' : `, ${elegido.telefono}`}.`
       : !contactosIA || !q ? '' : !found.length ? 'Nadie con ese nombre o teléfono te ha escrito ni está registrado.'
       : found.length > 6 ? `Hay ${found.length} resultados. Escribe más para encontrarlo.` : '');
@@ -490,9 +527,9 @@
     closeParo();
     await loadChats();
     if (user !== u) return;
-    $('chatMsg').textContent = !data.ended ? `Se guardó, pero no se pudo cerrar la conversación abierta con ${nombreDe(c)}: la IA todavía podría contestarle. Vuelve a detenerla en un momento.`
+    $('paroMsg').textContent = !data.ended ? `Se guardó, pero no se pudo cerrar la conversación abierta con ${nombreDe(c)}: la IA todavía podría contestarle. Vuelve a detenerla en un momento.`
       : `La IA ya no contesta a ${nombreDe(c)}${horas ? ` por ${horas} hora${horas === 1 ? '' : 's'}` : ' hasta que la reactives'}.`;
-    $('chatMsg').scrollIntoView({ block: 'center' });
+    $('paroMsg').scrollIntoView({ block: 'center' });
   }
 
   // Citas que la IA apartó y esperan a la dueña (servicios con anticipo). Ya ocupan su hora.
@@ -587,7 +624,7 @@
     if (user !== u) return;
     if (!error) pendientes = pendientes.filter(x => x.id !== p.id);
     const chat = !error && chatOf(p);
-    if (chat && !chat.manual) pickChat(chat.id); // sigue regresar el chat a la IA
+    if (chat) pickChat(chat.id); // sigue regresar el chat a la IA
     renderPend(); renderChats();
     $('citaMsg').textContent = error ? 'No se pudo guardar. Intenta de nuevo.'
       : !data?.answered ? 'Esa cita ya no estaba por confirmar.'
@@ -892,20 +929,44 @@
   $('paro').onsubmit = e => { e.preventDefault(); stopAI(); };
 
   $('chatList').addEventListener('click', e => { const b = e.target.closest('.chat'); if (b) pickChat(b.dataset.id === sel ? null : b.dataset.id); });
-  $('reactivar').onclick = async () => {
-    const x = chats.find(c => c.id === sel), u = user;
+  // Regresa un chat a la IA, desde la agenda o desde Ajustes. El aviso sale en la misma pantalla.
+  async function reactivar(x, msg) {
+    const u = user;
     if (!x || sending) return;
-    sending = true; turn++; // descarta una lista que venga en camino
-    $('reactivar').disabled = true; $('reactivar').textContent = 'Reactivando…';
+    sending = x.id; turn++; // descarta una lista que venga en camino
+    $('reactivar').disabled = true; $('reactivar').textContent = 'Reactivando…'; renderParos();
     const { error } = await db.functions.invoke('resume-ai/owner', { body: { salon: x.salon, telefono: x.telefono } });
     sending = false;
     $('reactivar').disabled = false; $('reactivar').textContent = 'Reactivar IA';
     if (user !== u) return;
-    if (!error) { chats = chats.filter(c => c !== x); sel = null; }
-    renderChats(); render();
-    $('chatMsg').textContent = error ? `No se pudo reactivar la IA con ${chatName(x)}. Intenta de nuevo.` : `La IA ya contesta el chat de ${chatName(x)}.`;
-    $('chatMsg').scrollIntoView({ block: 'center' });
-  };
+    if (!error) { chats = chats.filter(c => c.id !== x.id); paros = paros.filter(c => c.id !== x.id); if (sel === x.id) sel = null; }
+    renderChats(); renderParos(); render();
+    $(msg).textContent = error ? `No se pudo reactivar la IA con ${chatName(x)}. Intenta de nuevo.` : `La IA ya contesta el chat de ${chatName(x)}.`;
+    $(msg).scrollIntoView({ block: 'center' });
+  }
+  $('reactivar').onclick = () => reactivar(chats.find(c => c.id === sel), 'chatMsg');
+  $('sinIA').addEventListener('click', e => { const b = e.target.closest('button'); if (b) reactivar(paros.find(x => x.id === b.dataset.id), 'paroMsg'); });
+
+  // Ajustes es otra pantalla de esta misma página: usa el mismo acceso y no tiene dirección
+  // propia, solo se abre desde la agenda. El botón de regresar del teléfono también funciona.
+  let agendaY = 0;
+  const enAjustes = () => !$('vistaAjustes').hidden;
+  function showAjustes(on) {
+    if (on === enAjustes()) return;
+    if (on) { agendaY = scrollY; closeMove(); }
+    $('vistaAjustes').hidden = $('volver').hidden = !on;
+    $('vistaAgenda').hidden = $('ajustes').hidden = $('msg').hidden = on;
+    $('titulo').textContent = on ? 'Ajustes' : 'Agenda del día';
+    if (!on) closeParo();
+    $('paroMsg').textContent = '';
+    scrollTo(0, on ? 0 : agendaY);
+    if (on) { loadChats(); loadDep(); }
+  }
+  history.scrollRestoration = 'manual'; // showAjustes regresa la agenda a donde estaba
+  history.replaceState(null, ''); // al recargar siempre se empieza en la agenda
+  $('ajustes').onclick = () => { history.pushState({ ajustes: true }, ''); showAjustes(true); };
+  $('volver').onclick = () => history.back();
+  addEventListener('popstate', e => showAjustes(!!user && !!e.state?.ajustes));
 
   // Arrastrar: con el dedo hay que mantener presionado, así deslizar sigue moviendo la página.
   const moving = id => mv && !mv.done && mv.c.id === id ? mv : null;
@@ -1094,7 +1155,9 @@
       user = id;
       $('login').hidden = !!id; $('app').hidden = !id;
       if (!changed) return;
-      dropDrag(); mv = null; renderMove(); citas = {}; bloqueos = {}; saving.clear(); rest = []; restSaving = false; $('restMsg').textContent = ''; dep = null; depBusy = false; renderDep(); closeForm(); parando = false; closeParo(); opts = null; contactos = {}; pendientes = []; answering = guardando = false; $('citaMsg').textContent = ''; renderPend(); chats = []; renderChats(); $('chatMsg').textContent = '';
+      if (enAjustes()) { history.replaceState(null, ''); showAjustes(false); }
+      $('ajustes').hidden = !id;
+      dropDrag(); mv = null; renderMove(); citas = {}; bloqueos = {}; saving.clear(); rest = []; restSaving = false; $('restMsg').textContent = ''; dep = null; depBusy = false; renderDep(); closeForm(); parando = false; closeParo(); opts = null; contactos = {}; pendientes = []; answering = guardando = false; $('citaMsg').textContent = ''; renderPend(); chats = []; paros = []; parosOk = null; renderChats(); renderParos(); $('chatMsg').textContent = '';
       setTimeout(() => { show(); loadPend(); loadChats(); loadRest(); moveOldBusy(); moveOldRest(); syncPush(); loadDep(); }); // supabase-js no permite consultas dentro de este aviso
     });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { load(); loadPend(); loadChats(); loadRest(); } });
