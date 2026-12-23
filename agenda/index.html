@@ -77,16 +77,18 @@
   .chat span { display: block; font-size: 0.8rem; font-weight: 400; }
   .chat[aria-pressed="true"] { outline: 3px solid var(--ink); outline-offset: 2px; }
   .chat.pend { background: rgba(183,156,224,0.16); border: 1.5px dashed var(--gold); color: var(--ink); }
-  #nueva { width: 100%; margin-top: 14px; }
-  #cita { margin-top: 14px; padding: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 6px; scroll-margin-top: 12px; }
-  #cita label { display: block; margin-bottom: 12px; font-size: 0.85rem; color: var(--muted); }
-  #cita input, #cita select { display: block; width: 100%; margin-top: 4px; font: inherit; font-size: 16px; min-height: 44px; padding: 0 12px; color: var(--ink); background-color: #fff; border: 1px solid var(--line); border-radius: 4px; color-scheme: light; }
+  #nueva, #parar { width: 100%; margin-top: 14px; }
+  #cita, #paro { margin-top: 14px; padding: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 6px; scroll-margin-top: 12px; }
+  #cita label, #paro label { display: block; margin-bottom: 12px; font-size: 0.85rem; color: var(--muted); }
+  #cita input, #cita select, #paro input:not([type=checkbox]) { display: block; width: 100%; margin-top: 4px; font: inherit; font-size: 16px; min-height: 44px; padding: 0 12px; color: var(--ink); background-color: #fff; border: 1px solid var(--line); border-radius: 4px; color-scheme: light; }
   #cita select:focus-visible { outline: 2px solid var(--rest); outline-offset: 2px; }
-  #cita .btns + .btns, #cita .empty { margin: 0 0 12px; }
-  #sug { display: grid; gap: 6px; margin: -6px 0 12px; }
-  #sug:empty { display: none; }
-  #sug button { padding: 6px 12px; text-align: left; background: var(--soft); border: 1px solid var(--line); overflow-wrap: anywhere; }
-  #sug span { color: var(--muted); font-weight: 400; font-size: 0.85rem; }
+  #paro label.fila { display: flex; align-items: center; gap: 10px; min-height: 44px; color: var(--ink); }
+  #paro label.fila input { width: 20px; height: 20px; margin: 0; }
+  #cita .btns + .btns, #cita .empty, #paro .empty { margin: 0 0 12px; }
+  #sug, #pSug { display: grid; gap: 6px; margin: -6px 0 12px; }
+  #sug:empty, #pSug:empty { display: none; }
+  #sug button, #pSug button { padding: 6px 12px; text-align: left; background: var(--soft); border: 1px solid var(--line); overflow-wrap: anywhere; }
+  #sug span, #pSug span { color: var(--muted); font-weight: 400; font-size: 0.85rem; }
   button:disabled { opacity: 0.6; cursor: default; }
   .barra { position: sticky; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 3; display: flex; align-items: center; gap: 10px; margin-top: 16px; padding: 10px 10px 10px 14px; background: var(--card); border: 1px solid var(--ink); border-radius: 6px; box-shadow: 0 6px 24px rgba(0,0,0,0.08); }
   .barra { flex-wrap: wrap; }
@@ -176,6 +178,18 @@
     <h2>Chats detenidos</h2>
     <div id="chatList"></div>
   </section>
+  <button class="sec" id="parar">Detener IA en un chat</button>
+  <form id="paro" hidden>
+    <label>Busca por nombre o teléfono<input type="search" id="pBuscar" autocomplete="off"></label>
+    <div id="pSug"></div>
+    <p class="empty" id="pInfo" role="status"></p>
+    <label>¿Cuántas horas?<input type="number" id="pHoras" min="1" max="720" step="1" inputmode="numeric" required></label>
+    <label class="fila"><input type="checkbox" id="pSiempre">Sin límite, hasta que yo la reactive</label>
+    <div class="btns">
+      <button class="sec" type="button" id="pCerrar">Cerrar</button>
+      <button class="main" id="pDetener" disabled>Detener IA</button>
+    </div>
+  </form>
   <p class="msg" id="chatMsg" role="status"></p>
 
   <div class="legend">
@@ -412,19 +426,74 @@
     renderChats(); render();
   }
 
+  // Cuánto falta para que la IA vuelva sola a un chat que la dueña detuvo.
+  function falta(hasta) {
+    if (!hasta) return 'sin límite, hasta que la reactives';
+    const m = Math.max(1, Math.ceil((new Date(hasta) - Date.now()) / 60000)), h = Math.floor(m / 60);
+    return `la IA vuelve en ${h ? `${h} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`}`;
+  }
+
   function renderChats() {
     const chosen = chats.find(x => x.id === sel);
     if (!chosen) sel = null;
     $('chats').hidden = !chats.length;
     $('chatList').innerHTML = chats.map(x => {
       const d = new Date(x.desde), time = ampm(`${d.getHours()}:${d.getMinutes()}`);
-      return `<button class="chat" data-id="${esc(x.id)}" aria-pressed="${x.id === sel}">${esc(chatName(x))}<span>${x.persona && x.telefono ? `${esc(x.telefono)} · ` : ''}desde ${ymd(d) === ymd(new Date()) ? 'las' : `el ${fmtShort(d)},`} ${time}</span></button>`;
+      return `<button class="chat" data-id="${esc(x.id)}" aria-pressed="${x.id === sel}">${esc(chatName(x))}<span>${x.persona && x.telefono ? `${esc(x.telefono)} · ` : ''}${x.manual ? falta(x.hasta) : `desde ${ymd(d) === ymd(new Date()) ? 'las' : `el ${fmtShort(d)},`} ${time}`}</span></button>`;
     }).join('');
     $('barra').hidden = !chosen || !!pend;
     $('elegido').textContent = chosen ? chatName(chosen) : '';
   }
 
   const pickChat = id => { if (sending) return; closeMove(); sel = id; pend = null; renderPend(); $('chatMsg').textContent = ''; renderChats(); };
+
+  // Detener la IA en el chat que la dueña elija, por unas horas o sin límite.
+  let contactosIA = null, elegido = null, parando = false, paroTurn = 0;
+  const nombreDe = c => c.persona || c.whatsapp || c.telefono;
+
+  async function openParo() {
+    const u = user, t = ++paroTurn;
+    $('paro').reset(); $('pHoras').value = 12;
+    contactosIA = elegido = null;
+    $('paro').hidden = false; $('parar').hidden = true; $('chatMsg').textContent = '';
+    renderParo('Cargando tus contactos…');
+    $('pBuscar').focus();
+    const { data, error } = await db.functions.invoke('resume-ai/owner/phones', { method: 'GET' });
+    if (user !== u || paroTurn !== t) return;
+    if (!error) contactosIA = data.telefonos;
+    renderParo(error ? 'No se pudieron cargar los teléfonos. Cierra e intenta de nuevo.' : '');
+  }
+
+  const closeParo = () => { paroTurn++; $('paro').hidden = true; $('parar').hidden = false; contactosIA = elegido = null; };
+
+  function renderParo(note) {
+    const q = plain($('pBuscar').value), digits = tel(q), porTel = digits && !/[a-z]/.test(q);
+    const found = elegido || !q || !contactosIA ? [] : contactosIA.filter(c =>
+      porTel ? c.telefono.includes(digits) : plain(`${c.persona || ''} ${c.whatsapp || ''}`).includes(q));
+    $('pSug').innerHTML = found.slice(0, 6).map(c => `<button type="button" data-s="${esc(c.salon)}" data-t="${esc(c.telefono)}">${esc(nombreDe(c))} <span>${esc(c.telefono)}${c.persona && c.whatsapp && c.whatsapp !== c.persona ? ` · WhatsApp: ${esc(c.whatsapp)}` : ''}${chatOf(c) ? ' · IA pausada' : ''}</span></button>`).join('');
+    $('pInfo').textContent = note || (elegido ? `Elegiste a ${nombreDe(elegido)}${nombreDe(elegido) === elegido.telefono ? '' : `, ${elegido.telefono}`}.`
+      : !contactosIA || !q ? '' : !found.length ? 'Nadie con ese nombre o teléfono te ha escrito ni está registrado.'
+      : found.length > 6 ? `Hay ${found.length} resultados. Escribe más para encontrarlo.` : '');
+    $('pHoras').disabled = $('pSiempre').checked;
+    $('pDetener').disabled = !elegido || parando;
+    $('pDetener').textContent = parando ? 'Deteniendo…' : 'Detener IA';
+  }
+
+  async function stopAI() {
+    const c = elegido, u = user, horas = $('pSiempre').checked ? null : Number($('pHoras').value);
+    if (!c || parando) return;
+    parando = true; renderParo();
+    const { data, error } = await db.functions.invoke('resume-ai/owner/stop', { body: { salon: c.salon, telefono: c.telefono, persona: c.persona || c.whatsapp || '', horas } });
+    if (user !== u) return;
+    parando = false;
+    if (error) return renderParo('No se pudo detener la IA. Intenta de nuevo.');
+    closeParo();
+    await loadChats();
+    if (user !== u) return;
+    $('chatMsg').textContent = !data.ended ? `Se guardó, pero no se pudo cerrar la conversación abierta con ${nombreDe(c)}: la IA todavía podría contestarle. Vuelve a detenerla en un momento.`
+      : `La IA ya no contesta a ${nombreDe(c)}${horas ? ` por ${horas} hora${horas === 1 ? '' : 's'}` : ' hasta que la reactives'}.`;
+    $('chatMsg').scrollIntoView({ block: 'center' });
+  }
 
   // Citas que la IA apartó y esperan a la dueña (servicios con anticipo). Ya ocupan su hora.
   let pendientes = [], pend = null, pendTurn = 0, answering = false;
@@ -518,7 +587,7 @@
     if (user !== u) return;
     if (!error) pendientes = pendientes.filter(x => x.id !== p.id);
     const chat = !error && chatOf(p);
-    if (chat) pickChat(chat.id); // sigue regresar el chat a la IA
+    if (chat && !chat.manual) pickChat(chat.id); // sigue regresar el chat a la IA
     renderPend(); renderChats();
     $('citaMsg').textContent = error ? 'No se pudo guardar. Intenta de nuevo.'
       : !data?.answered ? 'Esa cita ya no estaba por confirmar.'
@@ -810,6 +879,18 @@
   const go = n => { cur.setDate(cur.getDate() + n); show(); };
   const toggleRest = k => changeRest(k, !rest.includes(k));
 
+  $('parar').onclick = openParo;
+  $('pCerrar').onclick = closeParo;
+  $('pBuscar').oninput = () => { elegido = null; renderParo(contactosIA ? '' : $('pInfo').textContent); };
+  $('pSiempre').onchange = () => renderParo(contactosIA ? '' : $('pInfo').textContent);
+  $('pSug').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b || parando) return;
+    elegido = contactosIA.find(c => c.salon === b.dataset.s && c.telefono === b.dataset.t);
+    $('pBuscar').value = nombreDe(elegido); renderParo();
+  });
+  $('paro').onsubmit = e => { e.preventDefault(); stopAI(); };
+
   $('chatList').addEventListener('click', e => { const b = e.target.closest('.chat'); if (b) pickChat(b.dataset.id === sel ? null : b.dataset.id); });
   $('reactivar').onclick = async () => {
     const x = chats.find(c => c.id === sel), u = user;
@@ -1013,7 +1094,7 @@
       user = id;
       $('login').hidden = !!id; $('app').hidden = !id;
       if (!changed) return;
-      dropDrag(); mv = null; renderMove(); citas = {}; bloqueos = {}; saving.clear(); rest = []; restSaving = false; $('restMsg').textContent = ''; dep = null; depBusy = false; renderDep(); closeForm(); opts = null; contactos = {}; pendientes = []; answering = guardando = false; $('citaMsg').textContent = ''; renderPend(); chats = []; renderChats(); $('chatMsg').textContent = '';
+      dropDrag(); mv = null; renderMove(); citas = {}; bloqueos = {}; saving.clear(); rest = []; restSaving = false; $('restMsg').textContent = ''; dep = null; depBusy = false; renderDep(); closeForm(); parando = false; closeParo(); opts = null; contactos = {}; pendientes = []; answering = guardando = false; $('citaMsg').textContent = ''; renderPend(); chats = []; renderChats(); $('chatMsg').textContent = '';
       setTimeout(() => { show(); loadPend(); loadChats(); loadRest(); moveOldBusy(); moveOldRest(); syncPush(); loadDep(); }); // supabase-js no permite consultas dentro de este aviso
     });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { load(); loadPend(); loadChats(); loadRest(); } });
