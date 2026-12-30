@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>IAsistente · Citas por WhatsApp para salones de belleza</title>
+<meta name="description" content="Contesta el WhatsApp de tu salón de belleza: agenda, cambia y cancela citas a cualquier hora, y te pasa el chat cuando hace falta una persona.">
+<meta property="og:title" content="IAsistente · Citas por WhatsApp para salones de belleza">
+<meta property="og:description" content="Agenda, cambia y cancela las citas de tu salón por WhatsApp, a cualquier hora.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://gerardomurga.com/iasistente/">
+<link rel="canonical" href="https://gerardomurga.com/iasistente/">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="../agenda/icon-192.png">
+<link rel="apple-touch-icon" href="../agenda/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,wght@0,500;0,600;1,500&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* Mismos colores, letras y piezas que agenda/index.html. */
+  :root { --bg: #ffffff; --card: #ffffff; --ink: #111111; --muted: #6b6b6b; --gold: #b79ce0; --lila: #c9b3ec; --line: rgba(0,0,0,0.13); --soft: rgba(0,0,0,0.045); --rest: #7a5aa8; --stop: #ecdcb9; }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1rem/1.5 "Jost", "Futura", system-ui, sans-serif; overflow-x: clip; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); }
+  h1, h2, .marca { font-family: "Bodoni Moda", "Didot", serif; font-weight: 500; }
+  h2 { margin: 0 0 12px; font-size: 1.4rem; line-height: 1.1; }
+  p { margin: 0; }
+  a { color: inherit; }
+  button, .boton { font: 500 0.95rem "Jost", "Futura", system-ui, sans-serif; min-height: 44px; border: 0; border-radius: 4px; cursor: pointer; color: var(--ink); }
+  button:focus-visible, a:focus-visible, .chat-tel:focus-visible { outline: 2px solid var(--rest); outline-offset: 2px; }
+  .main, .sec { text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.8rem; padding: 0 18px; }
+  .main { background: var(--ink); color: #fff; }
+  .sec { background: var(--soft); border: 1px solid var(--line); }
+  .boton { display: inline-flex; align-items: center; text-decoration: none; }
+  [hidden] { display: none !important; }
+
+  header { display: flex; align-items: center; justify-content: space-between; padding: max(16px, env(safe-area-inset-top)) 0 0; }
+  .marca { font-size: 1.4rem; font-style: italic; }
+
+  /* Portada: texto, teléfono y agenda. En celular van en ese orden. */
+  .portada { display: grid; gap: 28px; padding: 32px 0 56px; }
+  h1 { margin: 0 0 18px; font-style: italic; font-size: clamp(2.7rem, 12vw, 3.4rem); line-height: 1.12; letter-spacing: -0.01em; }
+  h1 mark { display: inline-block; padding: 0 0.22em 0.08em; background: var(--lila); color: inherit; border-radius: 4px; }
+  .intro { max-width: 46ch; font-size: 1.1rem; color: var(--muted); }
+  .casos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 24px; }
+  .casos button { padding: 8px 12px; text-align: left; line-height: 1.25; background: var(--soft); border: 1px solid var(--line); }
+  .casos button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+  .probar { justify-content: center; width: 100%; margin: 14px 0 8px; }
+
+  /* Agenda pequeña: 2rem = 30 minutos. */
+  .panel { max-width: 520px; width: 100%; }
+  .panel-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+  .panel-cab h2 { margin: 0; }
+  .panel-cab span, .nota { font-size: 0.85rem; color: var(--muted); }
+  .aviso { display: flex; align-items: center; gap: 12px; min-height: 64px; margin-bottom: 10px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 4px; font-size: 0.9rem; line-height: 1.3; }
+  .aviso div { flex: 1; }
+  .aviso b { display: block; font-weight: 500; }
+  .aviso button { flex: none; padding: 0 14px; }
+  .aviso.pend { background: rgba(183,156,224,0.16); border: 1.5px dashed var(--gold); }
+  .aviso.parada { background: var(--stop); border: 1px solid var(--ink); border-left-width: 5px; }
+  .aviso small { display: block; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
+  .cal { position: relative; padding: 14px 12px 6px; border: 1px solid var(--line); border-radius: 6px; }
+  .dia { position: relative; }
+  .row { display: grid; grid-template-columns: 68px 1fr; height: 2rem; }
+  .t { font-size: 0.8rem; line-height: 1rem; margin-top: -0.5rem; color: var(--muted); }
+  .cell { border-top: 1px solid var(--line); }
+  .row:nth-child(even) .cell { border-top-style: dashed; }
+  .citas { position: absolute; inset: 0 0 0 68px; }
+  .cita { position: absolute; width: 50%; overflow: hidden; padding: 3px 10px; border: 1px solid var(--card); border-radius: 3px; background: var(--lila); font-size: 0.75rem; line-height: 1rem; transition: top 0.7s cubic-bezier(.2,.8,.2,1), background-color 0.4s; }
+  .cita b, .cita span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cita b { font-size: 0.9rem; font-weight: 500; line-height: 1.15rem; }
+  .cita.corta { white-space: nowrap; text-overflow: ellipsis; }
+  .cita.corta b, .cita.corta span { display: inline; }
+  .cita.otra { left: 50%; background: var(--soft); color: var(--muted); }
+  .cita.pendiente { background: rgba(183,156,224,0.16); border: 1.5px dashed var(--gold); }
+  .cita.nueva { animation: entra 0.5s cubic-bezier(.2,.8,.2,1); }
+  @keyframes entra { from { opacity: 0; transform: scale(0.94); } }
+
+  /* Teléfono en 3D: capas apiladas para el grosor. Todo se mide en --u para escalarlo junto. */
+  .escena { --u: min(1px, calc((100vw - 84px) / 320)); display: grid; place-items: center; perspective: 1500px; padding: 20px 0 32px; }
+  .tel { position: relative; width: calc(320 * var(--u)); height: calc(668 * var(--u)); transform-style: preserve-3d; transform: rotateX(var(--rx, 7deg)) rotateY(var(--ry, -24deg)) rotateZ(var(--rz, 3deg)); transition: transform 0.9s cubic-bezier(.2,.8,.2,1); cursor: grab; touch-action: pan-y; }
+  .tel.gira { transition: none; cursor: grabbing; user-select: none; -webkit-user-select: none; }
+  .capa, .frente { position: absolute; inset: 0; border-radius: calc(52 * var(--u)); }
+  .capa.tecla::before, .capa.tecla::after { content: ""; position: absolute; width: calc(6 * var(--u)); background: #a48bcd; border-radius: 2px; }
+  .capa.tecla::before { right: calc(-2.5 * var(--u)); top: 27%; height: 13%; }
+  .capa.tecla::after { left: calc(-2.5 * var(--u)); top: 24%; height: 8%; box-shadow: 0 calc(68 * var(--u)) #a48bcd; }
+  .sombra { position: absolute; inset: 6% 2% -2%; border-radius: 60px; background: rgba(66,44,104,0.42); filter: blur(34px); transform: translate3d(26px, 22px, -70px); }
+  .frente { padding: calc(9 * var(--u)); background: #0c0b0f; }
+  .pantalla { position: relative; display: flex; flex-direction: column; height: 100%; overflow: hidden; border-radius: calc(43 * var(--u)); background: #efe9e1; font: 400 calc(14 * var(--u))/1.32 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .isla { position: absolute; z-index: 2; top: calc(11 * var(--u)); left: 50%; width: calc(88 * var(--u)); height: calc(25 * var(--u)); margin-left: calc(-44 * var(--u)); border-radius: 99px; background: #0c0b0f; }
+  .estado { display: flex; justify-content: space-between; align-items: center; padding: calc(14 * var(--u)) calc(26 * var(--u)) calc(8 * var(--u)); background: #f7f5f3; font-weight: 600; }
+  .estado svg { width: calc(24 * var(--u)); height: calc(12 * var(--u)); }
+  .contacto { display: flex; align-items: center; gap: calc(9 * var(--u)); padding: calc(5 * var(--u)) calc(14 * var(--u)) calc(9 * var(--u)); background: #f7f5f3; border-bottom: 1px solid rgba(0,0,0,0.09); line-height: 1.2; }
+  .contacto i { display: grid; place-items: center; width: calc(36 * var(--u)); height: calc(36 * var(--u)); border-radius: 50%; background: var(--lila); font: italic 500 calc(20 * var(--u))/1 "Bodoni Moda", "Didot", serif; }
+  .contacto b { display: block; font-weight: 600; font-size: calc(15 * var(--u)); }
+  .contacto span { font-size: calc(12 * var(--u)); color: #6b6b6b; }
+  .chat-tel { flex: 1; overflow-y: auto; scrollbar-width: none; padding: calc(12 * var(--u)) calc(10 * var(--u)); display: flex; flex-direction: column; gap: calc(6 * var(--u)); }
+  .chat-tel::-webkit-scrollbar { display: none; }
+  .chat-tel > :first-child { margin-top: auto; }
+  .m { flex: none; max-width: 84%; padding: calc(6 * var(--u)) calc(9 * var(--u)) calc(5 * var(--u)); border-radius: calc(10 * var(--u)); background: #fff; box-shadow: 0 1px 1px rgba(0,0,0,0.09); white-space: pre-line; overflow-wrap: anywhere; align-self: flex-start; animation: sube 0.28s ease-out; }
+  .m.yo { align-self: flex-end; background: #d8f7cf; }
+  .m time { float: right; margin: calc(5 * var(--u)) 0 0 calc(10 * var(--u)); font-size: calc(10.5 * var(--u)); color: #66706a; }
+  @keyframes sube { from { opacity: 0; transform: translateY(8px); } }
+  .escribe { display: flex; gap: calc(4 * var(--u)); padding: calc(11 * var(--u)) calc(12 * var(--u)); }
+  .escribe i { width: calc(6 * var(--u)); height: calc(6 * var(--u)); border-radius: 50%; background: #9a9a9a; animation: punto 1s infinite; }
+  .escribe i:nth-child(2) { animation-delay: 0.15s; } .escribe i:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes punto { 30% { transform: translateY(-3px); } 60% { transform: none; } }
+  .recibo { display: block; width: calc(168 * var(--u)); padding: calc(14 * var(--u)); border-radius: calc(7 * var(--u)); background: #fff; font-size: calc(12 * var(--u)); color: #555; white-space: normal; }
+  .recibo b { display: block; margin: calc(4 * var(--u)) 0; font-size: calc(22 * var(--u)); color: var(--ink); }
+  .teclado { display: flex; align-items: center; gap: calc(8 * var(--u)); padding: calc(8 * var(--u)) calc(14 * var(--u)) calc(24 * var(--u)); background: #f7f5f3; color: #77716b; }
+  .teclado span { flex: 1; padding: calc(7 * var(--u)) calc(13 * var(--u)); border: 1px solid rgba(0,0,0,0.1); border-radius: 99px; background: #fff; }
+  .raya { position: absolute; bottom: calc(7 * var(--u)); left: 32%; right: 32%; height: calc(4 * var(--u)); border-radius: 9px; background: #1c1b1f; }
+  .brillo { position: absolute; inset: 0; pointer-events: none; border-radius: inherit; background: linear-gradient(115deg, rgba(255,255,255,0.2), transparent 26%); }
+
+  /* Información: cerrada hasta que la pidan */
+  .info { border-top: 1px solid var(--line); }
+  .info summary { display: flex; align-items: center; justify-content: space-between; min-height: 64px; cursor: pointer; list-style: none; font: 500 1.4rem/1.1 "Bodoni Moda", "Didot", serif; }
+  .info summary::-webkit-details-marker { display: none; }
+  .info summary::after { content: "+"; font: 400 1.6rem/1 "Jost", "Futura", system-ui, sans-serif; color: var(--muted); }
+  .info[open] summary::after { content: "–"; }
+  .info summary:focus-visible { outline: 2px solid var(--rest); outline-offset: 2px; }
+  .info ul { list-style: none; margin: 0; padding: 4px 0 32px; display: grid; gap: 18px 40px; }
+  .info li { color: var(--muted); }
+  .info li b { display: block; font-weight: 500; color: var(--ink); }
+  .cierre { border-top: 1px solid var(--line); padding: 56px 0; }
+  .cierre h2 { font-size: clamp(2rem, 7vw, 2.6rem); font-style: italic; }
+  .cierre p { max-width: 52ch; margin-bottom: 22px; color: var(--muted); }
+  footer { padding: 0 0 max(32px, env(safe-area-inset-bottom)); font-size: 0.85rem; color: var(--muted); }
+
+  @media (min-width: 860px) {
+    .portada { grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); grid-template-rows: auto 1fr; gap: 26px 56px; padding: 28px 0 64px; }
+    .escena { --u: clamp(0.8px, calc((100vh - 130px) / 700), 1.08px); grid-column: 2; grid-row: 1 / span 2; align-self: start; padding-top: 12px; }
+    h1 { font-size: clamp(3.4rem, 5.6vw, 4.4rem); }
+    .info ul { grid-template-columns: 1fr 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="marca">IAsistente</span>
+    <a class="boton sec" href="mailto:gmurga@stanford.edu?subject=IAsistente%20para%20mi%20sal%C3%B3n">Escríbeme</a>
+  </header>
+
+  <main>
+  <div class="portada">
+    <div>
+      <h1>Tú atiendes.<br>La IA <mark>agenda.</mark></h1>
+      <p class="intro">IAsistente contesta el WhatsApp de tu salón de belleza. Agenda, cambia y cancela citas a cualquier hora, y te pasa el chat cuando hace falta una persona.</p>
+      <div class="casos" id="casos" role="group" aria-label="Elige una conversación de ejemplo">
+        <button data-caso="agendar">Agendar una cita</button>
+        <button data-caso="cambiar">Cambiar la hora</button>
+        <button data-caso="anticipo">Pedir un anticipo</button>
+        <button data-caso="persona">Pasar a una persona</button>
+      </div>
+      <a class="boton main probar" href="https://wa.me/12035477887?text=Hola" target="_blank" rel="noopener">Pruébalo en WhatsApp</a>
+      <p class="nota">Escríbele como si fueras clienta: +1 203 547 7887</p>
+    </div>
+
+    <div class="escena">
+      <div class="tel" id="tel">
+        <div class="sombra"></div>
+        <div class="frente" id="frente">
+          <div class="pantalla">
+            <div class="isla"></div>
+            <div class="estado" aria-hidden="true"><span id="reloj"></span><svg viewBox="0 0 24 12"><rect x=".5" y=".5" width="20" height="11" rx="3.2" fill="none" stroke="currentColor" opacity=".45"/><rect x="2" y="2" width="14" height="8" rx="1.8" fill="currentColor"/><rect x="21.6" y="4" width="1.8" height="4" rx=".9" fill="currentColor" opacity=".45"/></svg></div>
+            <div class="contacto"><i aria-hidden="true">A</i><div><b>Salón Aurora</b><span id="linea">en línea</span></div></div>
+            <div class="chat-tel" id="chat" role="log" aria-label="Conversación de ejemplo por WhatsApp" tabindex="0"></div>
+            <div class="teclado" aria-hidden="true"><span>Mensaje</span></div>
+            <div class="raya"></div>
+          </div>
+          <div class="brillo"></div>
+        </div>
+      </div>
+    </div>
+
+    <section class="panel" aria-label="La agenda del salón">
+      <div class="panel-cab"><h2>Lo que ve el salón</h2><span id="dia"></span></div>
+      <div class="aviso" id="aviso" role="status"></div>
+      <div class="cal"><div class="dia"><div id="horas"></div><div class="citas" id="citas"></div></div></div>
+      <p class="nota" style="margin-top:8px">Salón, clientas y conversaciones de ejemplo.</p>
+    </section>
+  </div>
+
+  <details class="info">
+    <summary>Lo que no se ve en el chat</summary>
+    <ul>
+      <li><b>No encima citas</b>Nadie de tu equipo queda con dos citas a la misma hora.</li>
+      <li><b>No inventa</b>Si no sabe algo, o llega una foto o un audio, te pasa el chat.</li>
+      <li><b>Te avisa</b>Te llega un correo, y una notificación si la activas, cuando un chat te necesita.</li>
+      <li><b>Tú tienes el control</b>Mueve citas, marca descansos o detén la IA en un chat desde tu celular.</li>
+    </ul>
+  </details>
+
+  <section class="cierre">
+    <h2>¿Lo quieres en tu salón?</h2>
+    <p>Cuéntame qué servicios ofreces, quién los hace y en qué horario. Con eso se configura.</p>
+    <a class="boton main" href="mailto:gmurga@stanford.edu?subject=IAsistente%20para%20mi%20sal%C3%B3n">Escríbeme un correo</a>
+  </section>
+  </main>
+  <footer>Hecho por <a href="../">Gerardo Murga</a></footer>
+</div>
+
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Día de las citas: pasado mañana, sin domingos (cerrado) ni festivos fijos. Así nunca queda en el pasado.
+  const d = new Date(); d.setDate(d.getDate() + 2);
+  while (d.getDay() === 0 || ['1/1', '25/12'].includes(`${d.getDate()}/${d.getMonth() + 1}`)) d.setDate(d.getDate() + 1);
+  const DIA = d.toLocaleDateString('es-MX', { weekday: 'long' });
+  const FECHA = `${DIA} ${d.getDate()} de ${d.toLocaleDateString('es-MX', { month: 'long' })}`;
+  $('dia').textContent = FECHA;
+
+  // Los textos de la IA siguen prompt.md y las funciones de Supabase. Si cambian allá, cámbialos aquí.
+  const HOLA = '¡Hola! Gracias por comunicarte con Salón Aurora. Nuestros horarios son de lunes a sábado, de 8 AM a 8 PM (con previa cita).';
+  const CUAL = '¿Te queda bien alguno de estos horarios?';
+  const LISTA = `1) 5:00 pm\n2) 5:30 pm\n3) 6:30 pm\n${CUAL}`;
+  const AGENDADA = `¡Perfecto! Quedó agendada la cita de Corte de dama para el ${FECHA} a las 5:30 pm con Sofía. ✨`;
+  const RECIBO = { html: '<span class="recibo">Comprobante de transferencia<b>$300.00</b>Enviada</span>', texto: 'Foto del comprobante' };
+
+  const corte = min => ({ id: 'c', nombre: 'Daniela', que: 'Corte de dama · Sofía', min, dura: 45 });
+  const tinte = pendiente => ({ id: 't', nombre: 'Regina', que: pendiente ? 'Tinte · por confirmar' : 'Tinte · Sofía', min: 570, dura: 90, pendiente });
+
+  // Pasos: yo = clienta, ia = asistente, salon = una persona, cita / aviso = agenda, espera = botón del salón.
+  const CASOS = {
+    agendar: { hora: '9:41 pm', desde: 16, otra: ['Paola', 'Planchado · Ana', 1020, 30], pasos: [
+      { yo: `hola! tienen espacio el ${DIA} para un corte de dama?` },
+      { ia: `${HOLA}\n\nEl ${FECHA} tengo:\n1) 8:00 am\n2) 8:30 am\n3) 9:30 am\n${CUAL}` },
+      { yo: 'salgo de trabajar a las 5, más tarde no hay?' },
+      { ia: `El ${FECHA} también tengo:\n${LISTA}` },
+      { yo: 'la segunda' },
+      { ia: '¿A qué nombre agendo la cita?' },
+      { yo: 'Daniela' },
+      { cita: corte(1050), aviso: ['', 'Cita nueva de Daniela', 'La IA la agendó sola.'] },
+      { ia: AGENDADA },
+      { yo: 'gracias!!' },
+      { ia: `¡De nada! Nos vemos el ${DIA} 😊` },
+    ] },
+    cambiar: { hora: '10:12 pm', desde: 16, otra: ['Paola', 'Planchado · Ana', 1020, 30], cita: corte(1050),
+      antes: [{ ia: AGENDADA }, { yo: 'gracias!!' }, { ia: `¡De nada! Nos vemos el ${DIA} 😊` }], pasos: [
+      { yo: 'oye, sí voy a poder salir antes. me la puedes pasar a las 4:10?' },
+      { cita: corte(970), aviso: ['', 'Daniela pasó a las 4:10 pm', 'Las 5:30 pm quedaron libres.'] },
+      { ia: `Listo, cambié la cita de Corte de dama al ${FECHA} a las 4:10 pm con Sofía. ✨` },
+      { yo: 'perfecto, gracias' },
+      { ia: '¡De nada! 😊' },
+    ] },
+    anticipo: { hora: '8:05 am', desde: 9, otra: ['Lorena', 'Peinado · Ana', 600, 90], pasos: [
+      { yo: `Hola, me quiero pintar el cabello el ${DIA} a las 9:30 de la mañana` },
+      { ia: `${HOLA}\n\nTengo libre el ${FECHA} a las 9:30 am. ¿A qué nombre agendo la cita?` },
+      { yo: 'Regina' },
+      { cita: tinte(true), aviso: ['pend', 'Regina · Tinte', 'Hora apartada, falta el anticipo.'] },
+      { ia: `Te aparté la cita de Tinte el ${FECHA} a las 9:30 am.\n\nPara confirmarla, por favor envía el anticipo de $300 MXN a esta cuenta:\nBanco Ejemplo\nCLABE 000 000 0000 0000 0000\n\nCuando lo hayas hecho, mándame una foto del comprobante y confirmamos la cita lo antes posible. ¡Gracias!` },
+      { yo: RECIBO },
+      { espera: 'Confirmar', aviso: ['pend', 'Regina mandó su comprobante', 'Revisa la transferencia y confirma.'] },
+      { cita: tinte(false), aviso: ['', 'Cita confirmada', 'Regina recibió el aviso por WhatsApp.'] },
+      { ia: `¡Listo! La cita de Tinte quedó confirmada para el ${FECHA} a las 9:30 am con Sofía. ✨` },
+    ] },
+    persona: { hora: '1:20 pm', desde: 16, otra: ['Paola', 'Planchado · Ana', 1020, 30], pasos: [
+      { yo: 'Buenas tardes, hacen depilación de ceja?' },
+      { ia: `${HOLA}\n\nPermíteme un momento, te comunico con Lucía para ayudarte con eso.` },
+      { aviso: ['parada', 'Pregunta por depilación de ceja', 'Lucía contesta desde su WhatsApp.', 'IA pausada'] },
+      { salon: 'Hola, soy Lucía 👋 Sí hacemos, y no necesitas cita. Pasa cuando gustes!' },
+      { yo: 'ay qué bueno, gracias!' },
+      { espera: 'Reactivar IA', aviso: ['parada', 'Pregunta por depilación de ceja', 'Cuando termines, devuélvele el chat.', 'IA pausada'] },
+      { aviso: ['', 'IA activa', 'Vuelve a contestar en este chat.'] },
+      { yo: 'una última duda, abren los sábados?' },
+      { ia: 'Sí, abrimos de lunes a sábado, de 8:00 am a 8:00 pm.' },
+    ] },
+  };
+
+  const hora = m => `${Math.floor(m / 60) % 12 || 12}:${String(m % 60).padStart(2, '0')} ${m < 720 ? 'AM' : 'PM'}`;
+  const crea = (clase, texto) => { const e = document.createElement('div'); e.className = clase; if (texto) e.textContent = texto; return e; };
+  let turno = 0, caso; // turno: solo sigue corriendo la conversación más reciente
+
+  function mensaje(clase, m, cuando = caso.hora) {
+    const e = crea(`m ${clase}`);
+    if (m.html) { e.innerHTML = m.html; e.setAttribute('aria-label', m.texto); } else e.textContent = m;
+    const t = document.createElement('time'); t.textContent = cuando; e.append(t);
+    $('chat').append(e); baja();
+  }
+  const baja = () => { $('chat').scrollTop = $('chat').scrollHeight; };
+
+  function pintaCita(c) {
+    let e = $('citas').querySelector(`[data-id="${c.id}"]`);
+    if (!e) { e = crea(''); e.dataset.id = c.id; $('citas').append(e); }
+    e.className = `cita nueva${c.otra ? ' otra' : ''}${c.pendiente ? ' pendiente' : ''}${c.dura < 45 ? ' corta' : ''}`;
+    e.style.top = `${(c.min - caso.desde * 60) / 15}rem`;
+    e.style.height = `${c.dura / 15}rem`;
+    e.replaceChildren(Object.assign(document.createElement('b'), { textContent: c.nombre }), ' ', Object.assign(document.createElement('span'), { textContent: c.que }));
+  }
+
+  // Devuelve una promesa solo cuando hay un botón que el salón tiene que tocar.
+  function pintaAviso([clase, titulo, detalle, etiqueta], boton) {
+    const caja = $('aviso'), texto = crea('');
+    caja.className = `aviso ${clase}`;
+    if (etiqueta) texto.append(Object.assign(document.createElement('small'), { textContent: etiqueta }));
+    texto.append(Object.assign(document.createElement('b'), { textContent: titulo }), detalle);
+    caja.replaceChildren(texto);
+    if (!boton) return;
+    const b = Object.assign(document.createElement('button'), { className: 'main', textContent: boton });
+    caja.append(b);
+    return new Promise(ok => { b.onclick = ok; });
+  }
+
+  async function corre(nombre) {
+    const t = ++turno, sigue = () => t === turno;
+    const pausa = ms => quieto ? null : new Promise(ok => setTimeout(ok, ms));
+    caso = CASOS[nombre];
+    document.querySelectorAll('#casos button').forEach(b => b.setAttribute('aria-pressed', b.dataset.caso === nombre));
+    $('reloj').textContent = caso.hora.slice(0, -3);
+    $('linea').textContent = 'en línea';
+    $('chat').replaceChildren(); $('citas').replaceChildren();
+    $('horas').innerHTML = Array.from({ length: 6 }, (_, i) => `<div class="row"><div class="t">${hora(caso.desde * 60 + i * 30)}</div><div class="cell"></div></div>`).join('');
+    const [n, q, min, dura] = caso.otra;
+    pintaCita({ id: 'otra', nombre: n, que: q, min, dura, otra: true });
+    if (caso.cita) pintaCita(caso.cita);
+    pintaAviso(['', 'IA activa', 'La agenda cambia sola mientras contesta.']);
+    (caso.antes || []).forEach(p => p.yo ? mensaje('yo', p.yo, '9:41 pm') : mensaje('', p.ia, '9:41 pm'));
+
+    for (const p of caso.pasos) {
+      if (p.yo) {
+        await pausa(1500); if (!sigue()) return;
+        mensaje('yo', p.yo);
+      } else if (p.ia || p.salon) {
+        await pausa(700); if (!sigue()) return;
+        const puntos = crea('m escribe'); puntos.innerHTML = '<i></i><i></i><i></i>'; puntos.setAttribute('aria-hidden', 'true');
+        $('linea').textContent = 'escribiendo…'; $('chat').append(puntos); baja();
+        await pausa(p.salon ? 2000 : 1300); if (!sigue()) return;
+        puntos.remove(); $('linea').textContent = 'en línea';
+        mensaje('', p.ia || p.salon);
+        await pausa(Math.min(2600, (p.ia || p.salon).length * 11)); if (!sigue()) return;
+      } else {
+        await pausa(600); if (!sigue()) return;
+        if (p.cita) pintaCita(p.cita);
+        await pintaAviso(p.aviso, p.espera); if (!sigue()) return;
+      }
+    }
+  }
+  $('casos').onclick = e => { const b = e.target.closest('button'); if (b) corre(b.dataset.caso); };
+
+  // Grosor del teléfono: una capa por píxel, más clara en los cantos para que parezca metal.
+  const GROSOR = 26, tel = $('tel');
+  for (let z = 0; z < GROSOR; z++) {
+    const c = crea(`capa${z > 9 && z < 17 ? ' tecla' : ''}`), borde = Math.abs(z / (GROSOR - 1) - 0.5) * 2;
+    const luz = z === GROSOR - 1 ? 84 : 66 + 14 * borde ** 3, orilla = Math.max(0, borde - 0.8) * 7;
+    c.style.cssText = `inset:${orilla}px;transform:translateZ(${z - GROSOR / 2}px);background:linear-gradient(160deg,hsl(262 52% ${luz + 8}%),hsl(262 40% ${luz - 8}%) 55%,hsl(262 48% ${luz + 3}%))`;
+    tel.insertBefore(c, $('frente'));
+  }
+  $('frente').style.transform = `translateZ(${GROSOR / 2}px)`;
+  $('frente').style.inset = '2px';
+
+  // Arrastrar gira el teléfono; al soltarlo regresa a su lugar.
+  const REPOSO = [7, -24], pon = (x, y) => { tel.style.setProperty('--rx', `${x}deg`); tel.style.setProperty('--ry', `${y}deg`); };
+  let desde = null;
+  const limita = (v, a, b) => Math.min(b, Math.max(a, v));
+  tel.onpointerdown = e => { if (e.button) return; desde = [e.clientX, e.clientY]; tel.setPointerCapture(e.pointerId); tel.classList.add('gira'); };
+  tel.onpointermove = e => { if (desde) pon(limita(REPOSO[0] - (e.clientY - desde[1]) * 0.15, -25, 30), limita(REPOSO[1] + (e.clientX - desde[0]) * 0.35, -62, 62)); };
+  tel.onpointerup = tel.onpointercancel = () => { desde = null; tel.classList.remove('gira'); pon(...REPOSO); };
+
+  corre('agendar');
+}
+</script>
+</body>
+</html>
