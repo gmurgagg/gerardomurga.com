@@ -9,7 +9,7 @@ const BONE = new THREE.Color("#fbf3de"), MAW = "#4a1228", CALM = matchMedia("(pr
 // Where each one swims. at: section, place in it (0 to 1). r: its radius in pixels. swim: how far it goes, in parts of the
 // window, while its place crosses the screen; it looks that way. phone: place and radius on narrow screens, or nothing.
 const CAST = [
-  { who: "MonsterMM2",     at: ["top", .15, .27],      r: 185, swim: [.10, .05],   phone: [.27, .15, 82] },
+  { who: "MonsterMM2",     at: ["top", .14, .19],      r: 160, swim: [.10, .05],   phone: [.27, .15, 82] },
   { who: "BigDino10",      at: ["top", .86, .24],      r: 135, swim: [-.13, .04],  phone: [.80, .24, 58] },
   { who: "SunLotus",       at: ["top", .13, .80],      r: 125, swim: [.02, -.08],  phone: [.20, .86, 62], spin: 1 },
   { who: "SkyTurtle",      at: ["top", .86, .79],      r: 150, swim: [-.08, -.09], phone: [.78, .87, 74] },
